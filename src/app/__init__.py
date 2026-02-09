@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import sys
+import time
 
 import structlog
 from flask import Flask
@@ -72,6 +73,9 @@ def create_app(config_class: type[Config] | None = None) -> Flask:
     app.config.setdefault("API_TITLE", "Monitoring & Analytics API")
     app.config.setdefault("API_VERSION", "v1")
     app.config.setdefault("OPENAPI_VERSION", "3.0.3")
+
+    # Track application start time for uptime calculation
+    app.config.setdefault("APP_START_TIME", time.monotonic())
 
     # Extensions
     db.init_app(app)
