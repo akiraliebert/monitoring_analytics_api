@@ -8,3 +8,6 @@ if TYPE_CHECKING:
 
 def register_blueprints(api: Api) -> None:
     """Register all API blueprints under /api/v1."""
+    from app.api.metrics.routes import blp as metrics_blp
+
+    api.register_blueprint(metrics_blp)
