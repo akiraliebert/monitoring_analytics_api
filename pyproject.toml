@@ -92,5 +92,6 @@ filterwarnings = [
     "error",
     "ignore::DeprecationWarning:celery.*",
     "ignore::DeprecationWarning:kombu.*",
+    "ignore::DeprecationWarning:testcontainers.*",
 ]
 addopts = "-v --tb=short"
