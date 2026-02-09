@@ -9,6 +9,8 @@ from flask import Flask
 from app.api import register_blueprints
 from app.config import Config, get_config
 from app.extensions import api, db, jwt, redis_client
+from app.middleware.error_handler import register_error_handlers
+from app.middleware.request_logger import register_request_logger
 
 
 def _configure_structlog(app: Flask) -> None:
@@ -78,6 +80,10 @@ def create_app(config_class: type[Config] | None = None) -> Flask:
 
     # Logging
     _configure_structlog(app)
+
+    # Middleware
+    register_error_handlers(app)
+    register_request_logger(app)
 
     # Blueprints
     register_blueprints(api)
