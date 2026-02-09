@@ -1,0 +1,44 @@
+# Dev-specific overrides (loaded automatically by docker compose)
+services:
+  api:
+    command: >
+      sh -c "python /app/scripts/wait_for_services.py &&
+             flask --app 'app:create_app()' run --debug --host 0.0.0.0 --port 8000"
+    volumes:
+      - ./src:/app/src:ro
+      - ./scripts:/app/scripts:ro
+      - exports:/tmp/exports
+    environment:
+      FLASK_ENV: development
+      LOG_FORMAT: text
+      LOG_LEVEL: DEBUG
+
+  worker:
+    command: >
+      sh -c "python /app/scripts/wait_for_services.py &&
+             celery -A app.tasks worker --loglevel=debug --concurrency=2"
+    volumes:
+      - ./src:/app/src:ro
+    environment:
+      FLASK_ENV: development
+      LOG_FORMAT: text
+      LOG_LEVEL: DEBUG
+
+  beat:
+    command: >
+      sh -c "python /app/scripts/wait_for_services.py --skip-db &&
+             celery -A app.tasks beat --loglevel=debug"
+    volumes:
+      - ./src:/app/src:ro
+    environment:
+      FLASK_ENV: development
+      LOG_FORMAT: text
+      LOG_LEVEL: DEBUG
+
+  timescaledb:
+    ports:
+      - "5432:5432"
+
+  redis:
+    ports:
+      - "6379:6379"
