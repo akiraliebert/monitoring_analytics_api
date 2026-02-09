@@ -1,15 +1,12 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from datetime import datetime  # noqa: TC003 — required at runtime by SQLAlchemy Mapped[]
 
 from sqlalchemy import Double, Index, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.extensions import db
-
-if TYPE_CHECKING:
-    from datetime import datetime
 
 
 class MetricEvent(db.Model):  # type: ignore[name-defined, misc]

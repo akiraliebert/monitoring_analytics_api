@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime  # noqa: TC003 — required at runtime by SQLAlchemy Mapped[]
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -11,8 +12,6 @@ from app.common.id_utils import generate_prefixed_id
 from app.extensions import db
 
 if TYPE_CHECKING:
-    from datetime import datetime
-
     from app.models.alert_history import AlertHistory
 
 _ID_LEN = 29  # 3-char prefix + 26-char ULID
