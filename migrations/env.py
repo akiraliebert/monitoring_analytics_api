@@ -41,9 +41,18 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode.
 
-    Creates an Engine from the Flask app and associates a connection
-    with the context.
+    When ``config.attributes["connection"]`` is set (e.g. by a test fixture),
+    that connection is used directly — no Flask app is created.  Otherwise an
+    Engine is obtained from the Flask application factory.
     """
+    connectable = config.attributes.get("connection", None)
+
+    if connectable is not None:
+        context.configure(connection=connectable, target_metadata=target_metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+        return
+
     app = create_app()
     with app.app_context():
         connectable = db.engine
