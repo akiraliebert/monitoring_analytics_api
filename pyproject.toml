@@ -20,6 +20,7 @@ dependencies = [
     "flask-smorest>=0.46,<0.47",
     "flask-jwt-extended>=4.7,<4.8",
     "structlog>=25.5,<26.0",
+    "python-ulid>=3.0,<4.0",
 ]
 
 [project.optional-dependencies]
