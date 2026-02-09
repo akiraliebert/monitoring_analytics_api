@@ -29,6 +29,25 @@ _GRANULARITY_INTERVAL: dict[str, str] = {
 _REALTIME_WINDOW = timedelta(minutes=5)
 _TREND_THRESHOLD = 0.05  # 5% change triggers up/down trend
 
+# Alert rule window → timedelta
+_ALERT_WINDOW: dict[str, timedelta] = {
+    "1m": timedelta(minutes=1),
+    "5m": timedelta(minutes=5),
+    "15m": timedelta(minutes=15),
+    "1h": timedelta(hours=1),
+}
+
+# Aggregation function → SQL expression (applied to metric_events.value)
+_AGGREGATION_SQL: dict[str, str] = {
+    "avg": "avg(value)",
+    "min": "min(value)",
+    "max": "max(value)",
+    "sum": "sum(value)",
+    "count": "count(*)::double precision",
+    "p95": "approx_percentile(0.95, percentile_agg(value))",
+    "p99": "approx_percentile(0.99, percentile_agg(value))",
+}
+
 
 class AnalyticsRepository:
     """Data access layer for analytics queries on TimescaleDB continuous aggregates."""
@@ -183,6 +202,58 @@ class AnalyticsRepository:
             m["trend"] = _compute_trend(m["avg"], prev_avg)
             rows.append(m)
         return rows
+
+    # ── Alert aggregate ──────────────────────────────────────────────────
+
+    def get_metric_aggregate(
+        self,
+        metric_name: str,
+        aggregation: str,
+        window: str,
+        tags_filter: dict[str, str] | None = None,
+    ) -> float | None:
+        """Query a single aggregated value for a metric over a recent time window.
+
+        Always queries raw ``metric_events`` (all alert windows are within the
+        7-day raw data retention). This gives true percentiles via
+        ``percentile_agg`` from timescaledb_toolkit.
+
+        Returns:
+            Aggregated value as float, or ``None`` if no data matched.
+        """
+        td = _ALERT_WINDOW.get(window)
+        if td is None:
+            return None
+
+        agg_expr = _AGGREGATION_SQL.get(aggregation)
+        if agg_expr is None:
+            return None
+
+        now = datetime.now(UTC)
+        start = now - td
+
+        params: dict[str, Any] = {
+            "metric_name": metric_name,
+            "start": start,
+            "end": now,
+        }
+        conditions = ["name = :metric_name", "time >= :start", "time < :end"]
+
+        if tags_filter:
+            conditions.append("tags @> CAST(:tags_filter AS jsonb)")
+            params["tags_filter"] = json.dumps(tags_filter)
+
+        where = " AND ".join(conditions)
+
+        sql = f"""
+            SELECT {agg_expr} AS agg_value
+            FROM metric_events
+            WHERE {where}
+        """
+
+        result = self._session.execute(text(sql), params)
+        value = result.scalar()
+        return float(value) if value is not None else None
 
     # ── Private helpers ──────────────────────────────────────────────────
 
