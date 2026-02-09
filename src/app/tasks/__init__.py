@@ -71,6 +71,14 @@ def init_celery(app: Flask) -> Celery:
             "task": "app.tasks.cleanup.cleanup_expired_data",
             "schedule": 3600.0,  # every hour
         },
+        "refresh-continuous-aggregates": {
+            "task": "app.tasks.aggregation.refresh_continuous_aggregates",
+            "schedule": 60.0,  # every minute
+        },
+        "update-realtime-cache": {
+            "task": "app.tasks.aggregation.update_realtime_cache",
+            "schedule": 15.0,  # every 15 seconds
+        },
     }
 
     # Store app reference so FlaskTask can push context on every invocation
