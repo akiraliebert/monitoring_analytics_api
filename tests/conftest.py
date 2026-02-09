@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 import redis as redis_lib
+from flask.testing import FlaskClient
 from testcontainers.core.image import DockerImage
 from testcontainers.postgres import PostgresContainer
 from testcontainers.redis import RedisContainer
@@ -17,10 +18,39 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
     from flask import Flask
-    from flask.testing import FlaskClient
     from sqlalchemy.orm import Session
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+# ── Auth-aware test client ─────────────────────────────────────────────
+
+
+class AuthFlaskClient(FlaskClient):
+    """FlaskClient subclass that injects a JWT ``Authorization`` header.
+
+    Every request gets a valid Bearer token unless the caller already
+    provides its own ``Authorization`` header.
+    """
+
+    _auth_token: str = ""
+
+    def open(self, *args: Any, **kwargs: Any) -> Any:  # type: ignore[override]
+        if self._auth_token:
+            headers = dict(kwargs.get("headers") or {})
+            headers.setdefault("Authorization", f"Bearer {self._auth_token}")
+            kwargs["headers"] = headers
+        return super().open(*args, **kwargs)
+
+
+def _make_auth_token(app: Any) -> str:
+    with app.app_context():
+        from flask_jwt_extended import create_access_token
+
+        return create_access_token(  # type: ignore[no-any-return]
+            identity="test_api_key_id",
+            additional_claims={"rate_limit_tier": "default"},
+        )
 
 
 # ── Container fixtures (session scope — started once) ────────────────────
@@ -108,12 +138,23 @@ def _apply_migrations(engine: object) -> None:
         command.upgrade(alembic_cfg, "head")
 
 
-# ── Per-test fixtures (function scope) ───────────────────────────────────
+# ── Per-test fixtures (function scope) ───────────────────────────────
 
 
 @pytest.fixture()
 def client(app: Flask) -> FlaskClient:
-    """Create a Flask test client."""
+    """Create an authenticated Flask test client (JWT auto-injected)."""
+    app.test_client_class = AuthFlaskClient
+    c = app.test_client()
+    assert isinstance(c, AuthFlaskClient)
+    c._auth_token = _make_auth_token(app)
+    return c
+
+
+@pytest.fixture()
+def raw_client(app: Flask) -> FlaskClient:
+    """Create a plain Flask test client without JWT (for unauthenticated tests)."""
+    app.test_client_class = FlaskClient
     return app.test_client()
 
 

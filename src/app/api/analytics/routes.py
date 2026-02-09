@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from flask.views import MethodView
+from flask_jwt_extended import jwt_required
 from flask_smorest import Blueprint
 
 from app.api.analytics.schemas import (
@@ -17,6 +18,7 @@ from app.api.analytics.schemas import (
 from app.common.exceptions import ValidationError
 from app.common.time_utils import VALID_TIMERANGES, parse_iso8601
 from app.extensions import db, redis_client
+from app.middleware.rate_limiter import rate_limit
 from app.repositories.analytics_repo import AnalyticsRepository
 from app.repositories.cache_repo import CacheRepository
 from app.services.analytics_service import AnalyticsService
@@ -59,6 +61,8 @@ def _parse_tags_filter(raw: str | None) -> dict[str, str] | None:
 
 @blp.route("/dashboard/<timerange>")
 class DashboardResource(MethodView):
+    @jwt_required()
+    @rate_limit()
     @blp.arguments(DashboardQuerySchema, location="query")
     @blp.response(200, DashboardResponseSchema)
     def get(self, query: dict[str, Any], timerange: str) -> dict[str, Any]:
@@ -81,6 +85,8 @@ class DashboardResource(MethodView):
 
 @blp.route("/reports/<metric_type>")
 class ReportsResource(MethodView):
+    @jwt_required()
+    @rate_limit()
     @blp.arguments(ReportQuerySchema, location="query")
     @blp.response(200, ReportResponseSchema)
     def get(self, query: dict[str, Any], metric_type: str) -> dict[str, Any]:
@@ -105,6 +111,8 @@ class ReportsResource(MethodView):
 
 @blp.route("/realtime")
 class RealtimeResource(MethodView):
+    @jwt_required()
+    @rate_limit()
     @blp.arguments(RealtimeQuerySchema, location="query")
     @blp.response(200, RealtimeResponseSchema)
     def get(self, query: dict[str, Any]) -> dict[str, Any]:

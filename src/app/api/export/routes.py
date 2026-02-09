@@ -4,6 +4,7 @@ from typing import Any
 
 from flask import send_file
 from flask.views import MethodView
+from flask_jwt_extended import jwt_required
 from flask_smorest import Blueprint
 
 from app.api.export.schemas import (
@@ -12,6 +13,7 @@ from app.api.export.schemas import (
     ExportStatusResponseSchema,
 )
 from app.extensions import redis_client
+from app.middleware.rate_limiter import rate_limit
 from app.repositories.cache_repo import CacheRepository
 from app.services.export_service import ExportService
 
@@ -36,6 +38,8 @@ def _build_service() -> ExportService:
 
 @blp.route("/csv")
 class ExportCsvResource(MethodView):
+    @jwt_required()
+    @rate_limit()
     @blp.arguments(ExportRequestSchema)
     @blp.response(202, ExportCreateResponseSchema)
     def post(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -53,6 +57,8 @@ class ExportCsvResource(MethodView):
 
 @blp.route("/json")
 class ExportJsonResource(MethodView):
+    @jwt_required()
+    @rate_limit()
     @blp.arguments(ExportRequestSchema)
     @blp.response(202, ExportCreateResponseSchema)
     def post(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -70,6 +76,8 @@ class ExportJsonResource(MethodView):
 
 @blp.route("/<export_id>/status")
 class ExportStatusResource(MethodView):
+    @jwt_required()
+    @rate_limit()
     @blp.response(200, ExportStatusResponseSchema)
     def get(self, export_id: str) -> dict[str, Any]:
         """Check the status of an export job."""
@@ -79,6 +87,8 @@ class ExportStatusResource(MethodView):
 
 @blp.route("/<export_id>/download")
 class ExportDownloadResource(MethodView):
+    @jwt_required()
+    @rate_limit()
     def get(self, export_id: str) -> Any:
         """Download the completed export file."""
         service = _build_service()

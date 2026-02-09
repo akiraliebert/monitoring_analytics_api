@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from flask.views import MethodView
+from flask_jwt_extended import jwt_required
 from flask_smorest import Blueprint
 
 from app.api.alerts.schemas import (
@@ -17,6 +18,7 @@ from app.api.alerts.schemas import (
 )
 from app.common.time_utils import parse_iso8601
 from app.extensions import db
+from app.middleware.rate_limiter import rate_limit
 from app.repositories.alert_repo import AlertRepository
 from app.repositories.analytics_repo import AnalyticsRepository
 from app.services.alert_service import AlertService
@@ -46,6 +48,8 @@ def _flatten_condition(data: dict[str, Any]) -> dict[str, Any]:
 
 @blp.route("/rules")
 class AlertRulesResource(MethodView):
+    @jwt_required()
+    @rate_limit()
     @blp.arguments(AlertRuleCreateSchema)
     @blp.response(201, AlertRuleResponseSchema)
     def post(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -56,6 +60,8 @@ class AlertRulesResource(MethodView):
         db.session.commit()
         return result
 
+    @jwt_required()
+    @rate_limit()
     @blp.arguments(AlertRulesQuerySchema, location="query")
     @blp.response(200, AlertRulesListResponseSchema)
     def get(self, query: dict[str, Any]) -> dict[str, Any]:
@@ -71,6 +77,8 @@ class AlertRulesResource(MethodView):
 
 @blp.route("/rules/<rule_id>")
 class AlertRuleResource(MethodView):
+    @jwt_required()
+    @rate_limit()
     @blp.arguments(AlertRuleUpdateSchema)
     @blp.response(200, AlertRuleResponseSchema)
     def put(self, data: dict[str, Any], rule_id: str) -> dict[str, Any]:
@@ -81,6 +89,8 @@ class AlertRuleResource(MethodView):
         db.session.commit()
         return result
 
+    @jwt_required()
+    @rate_limit()
     @blp.response(204)
     def delete(self, rule_id: str) -> None:
         """Delete an alert rule."""
@@ -91,6 +101,8 @@ class AlertRuleResource(MethodView):
 
 @blp.route("/history")
 class AlertHistoryResource(MethodView):
+    @jwt_required()
+    @rate_limit()
     @blp.arguments(AlertHistoryQuerySchema, location="query")
     @blp.response(200, AlertHistoryListResponseSchema)
     def get(self, query: dict[str, Any]) -> dict[str, Any]:

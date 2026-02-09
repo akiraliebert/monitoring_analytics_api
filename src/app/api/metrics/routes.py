@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from flask.views import MethodView
+from flask_jwt_extended import jwt_required
 from flask_smorest import Blueprint
 
 from app.api.metrics.schemas import (
@@ -10,6 +11,7 @@ from app.api.metrics.schemas import (
     EventsBatchSchema,
     IngestionResponseSchema,
 )
+from app.middleware.rate_limiter import rate_limit
 from app.services.metrics_service import MetricsService
 
 blp = Blueprint(
@@ -22,6 +24,8 @@ blp = Blueprint(
 
 @blp.route("/events")
 class MetricEventsResource(MethodView):
+    @jwt_required()
+    @rate_limit(config_key="RATE_LIMIT_INGESTION")
     @blp.arguments(EventsBatchSchema)
     @blp.response(202, IngestionResponseSchema)
     def post(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -32,6 +36,8 @@ class MetricEventsResource(MethodView):
 
 @blp.route("/custom")
 class CustomMetricsResource(MethodView):
+    @jwt_required()
+    @rate_limit(config_key="RATE_LIMIT_INGESTION")
     @blp.arguments(CustomMetricsBatchSchema)
     @blp.response(202, IngestionResponseSchema)
     def post(self, data: dict[str, Any]) -> dict[str, Any]:

@@ -38,6 +38,7 @@ class Config:
     # Rate limiting
     RATE_LIMIT_DEFAULT: str = os.environ.get("RATE_LIMIT_DEFAULT", "100/minute")
     RATE_LIMIT_INGESTION: str = os.environ.get("RATE_LIMIT_INGESTION", "1000/minute")
+    RATE_LIMIT_ADMIN: str = os.environ.get("RATE_LIMIT_ADMIN", "30/minute")
 
     # Logging
     LOG_LEVEL: str = os.environ.get("LOG_LEVEL", "INFO")
@@ -57,8 +58,8 @@ class Config:
 class DevelopmentConfig(Config):
     DEBUG = True
 
-    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-not-for-production")
-    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "dev-jwt-secret-not-for-production")
+    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-not-for-production-32b")
+    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "dev-jwt-secret-not-for-production-32b")
 
     SQLALCHEMY_ENGINE_OPTIONS: ClassVar[dict[str, Any]] = {
         "pool_size": int(os.environ.get("DATABASE_POOL_SIZE", "5")),
@@ -76,8 +77,8 @@ class DevelopmentConfig(Config):
 class TestingConfig(Config):
     TESTING = True
 
-    SECRET_KEY = "testing-secret-key"
-    JWT_SECRET_KEY = "testing-jwt-secret"
+    SECRET_KEY = "testing-secret-key-at-least-32-bytes-long"
+    JWT_SECRET_KEY = "testing-jwt-secret-at-least-32-bytes-long"
 
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL",
@@ -92,6 +93,7 @@ class TestingConfig(Config):
 
     RATE_LIMIT_DEFAULT = "10000/minute"
     RATE_LIMIT_INGESTION = "10000/minute"
+    RATE_LIMIT_ADMIN = "10000/minute"
 
     LOG_LEVEL = "WARNING"
     LOG_FORMAT = "text"
@@ -99,10 +101,10 @@ class TestingConfig(Config):
 
 _DEV_SECRETS = frozenset(
     {
-        "dev-secret-key-not-for-production",
-        "dev-jwt-secret-not-for-production",
-        "testing-secret-key",
-        "testing-jwt-secret",
+        "dev-secret-key-not-for-production-32b",
+        "dev-jwt-secret-not-for-production-32b",
+        "testing-secret-key-at-least-32-bytes-long",
+        "testing-jwt-secret-at-least-32-bytes-long",
     }
 )
 

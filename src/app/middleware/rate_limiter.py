@@ -53,18 +53,24 @@ def _get_request_identity() -> str:
     return request.remote_addr or "unknown"
 
 
-def rate_limit(limit: str | None = None) -> Any:
+def rate_limit(limit: str | None = None, *, config_key: str | None = None) -> Any:
     """Decorator that enforces per-identity rate limiting on a Flask route.
 
     Args:
         limit: Rate limit string (e.g. ``'100/minute'``).  When *None* the
                value of ``RATE_LIMIT_DEFAULT`` from the app config is used.
+        config_key: App config key to read the limit from at request time
+                    (e.g. ``'RATE_LIMIT_INGESTION'``).  Takes precedence
+                    over *limit* when both are provided.
     """
 
     def decorator(fn: Any) -> Any:
         @functools.wraps(fn)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
-            actual_limit = limit or current_app.config["RATE_LIMIT_DEFAULT"]
+            if config_key:
+                actual_limit = current_app.config[config_key]
+            else:
+                actual_limit = limit or current_app.config["RATE_LIMIT_DEFAULT"]
             max_tokens, interval = parse_rate_limit(actual_limit)
 
             identity = _get_request_identity()

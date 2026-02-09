@@ -31,6 +31,14 @@ class TestGetHealth:
         assert data["checks"]["redis"]["status"] == "healthy"
         assert "latency_ms" in data["checks"]["redis"]
 
+    def test_no_auth_required(self, raw_client: FlaskClient) -> None:
+        """Health check must work without JWT authentication."""
+        with patch("app.services.health_service.HealthService._check_celery") as mock_celery:
+            mock_celery.return_value = {"status": "healthy", "active_workers": 1}
+            resp = raw_client.get(self.url)
+
+        assert resp.status_code == 200
+
     def test_degraded_when_celery_unavailable(self, client: FlaskClient) -> None:
         with patch("app.services.health_service.HealthService._check_celery") as mock_celery:
             mock_celery.return_value = {"status": "unhealthy", "active_workers": 0}
@@ -58,6 +66,11 @@ class TestGetInternalMetrics:
     """Tests for GET /api/v1/admin/metrics."""
 
     url = "/api/v1/admin/metrics"
+
+    def test_requires_auth(self, raw_client: FlaskClient) -> None:
+        """Internal metrics endpoint requires JWT authentication."""
+        resp = raw_client.get(self.url)
+        assert resp.status_code == 401
 
     def test_returns_metrics(self, client: FlaskClient) -> None:
         with patch("app.services.health_service.HealthService._get_celery_queue_depth") as mock_q:

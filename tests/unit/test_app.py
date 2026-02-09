@@ -12,7 +12,7 @@ class TestCreateApp:
 
     def test_testing_config_applied(self, app: Flask) -> None:
         assert app.config["TESTING"] is True
-        assert app.config["SECRET_KEY"] == "testing-secret-key"
+        assert app.config["SECRET_KEY"] == "testing-secret-key-at-least-32-bytes-long"
 
     def test_extensions_initialized(self, app: Flask) -> None:
         assert "sqlalchemy" in app.extensions

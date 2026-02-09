@@ -3,9 +3,10 @@ from __future__ import annotations
 import logging
 import sys
 import time
+from typing import Any
 
 import structlog
-from flask import Flask
+from flask import Flask, jsonify
 
 from app.api import register_blueprints
 from app.config import Config, get_config
@@ -60,6 +61,30 @@ def _configure_structlog(app: Flask) -> None:
     root_logger.setLevel(log_level)
 
 
+def _build_jwt_error(code: str, message: str) -> tuple[Any, int]:
+    return jsonify({"error": {"code": code, "message": message}}), 401
+
+
+def _configure_jwt_callbacks(jwt_manager: Any) -> None:
+    """Register JWT error callbacks that return the unified error format."""
+
+    @jwt_manager.expired_token_loader
+    def expired_token(jwt_header: Any, jwt_payload: Any) -> tuple[Any, int]:
+        return _build_jwt_error("UNAUTHORIZED", "Token has expired")
+
+    @jwt_manager.invalid_token_loader
+    def invalid_token(error_string: str) -> tuple[Any, int]:
+        return _build_jwt_error("UNAUTHORIZED", "Invalid token")
+
+    @jwt_manager.unauthorized_loader
+    def missing_token(error_string: str) -> tuple[Any, int]:
+        return _build_jwt_error("UNAUTHORIZED", "Missing authorization token")
+
+    @jwt_manager.revoked_token_loader
+    def revoked_token(jwt_header: Any, jwt_payload: Any) -> tuple[Any, int]:
+        return _build_jwt_error("UNAUTHORIZED", "Token has been revoked")
+
+
 def create_app(config_class: type[Config] | None = None) -> Flask:
     """Application factory."""
     app = Flask(__name__)
@@ -80,6 +105,7 @@ def create_app(config_class: type[Config] | None = None) -> Flask:
     # Extensions
     db.init_app(app)
     jwt.init_app(app)
+    _configure_jwt_callbacks(jwt)
     api.init_app(app)
     redis_client.init_app(app)
     init_celery(app)
