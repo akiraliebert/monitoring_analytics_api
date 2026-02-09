@@ -23,15 +23,83 @@ class MetricsService:
     and returns a summary with accepted/rejected counts and per-item errors.
     """
 
-    def __init__(self, repository: MetricsRepository) -> None:
+    def __init__(self, repository: MetricsRepository | None = None) -> None:
         self._repo = repository
 
-    def process_events(self, events: list[dict[str, Any]]) -> dict[str, Any]:
-        """Validate and persist a batch of metric events.
+    # -- Synchronous write (used in eager mode / tests) -------------------------
 
-        Each valid event is written synchronously to the repository.
-        Returns a summary with accepted/rejected counts and per-item errors.
+    def process_events(self, events: list[dict[str, Any]]) -> dict[str, Any]:
+        """Validate and persist a batch of metric events synchronously."""
+        assert self._repo is not None, "Repository required for synchronous processing"
+        valid_rows, errors, total = self._validate_events(events)
+
+        if valid_rows:
+            self._repo.bulk_insert_events(valid_rows)
+
+        return {
+            "accepted": len(valid_rows),
+            "rejected": total - len(valid_rows),
+            "errors": errors,
+        }
+
+    def process_custom_metrics(self, metrics: list[dict[str, Any]]) -> dict[str, Any]:
+        """Validate and persist a batch of custom metrics synchronously."""
+        assert self._repo is not None, "Repository required for synchronous processing"
+        valid_rows, errors, total = self._validate_custom_metrics(metrics)
+
+        if valid_rows:
+            self._repo.bulk_insert_custom_metrics(valid_rows)
+
+        return {
+            "accepted": len(valid_rows),
+            "rejected": total - len(valid_rows),
+            "errors": errors,
+        }
+
+    # -- Async dispatch (fire-and-forget via Celery) ----------------------------
+
+    def dispatch_events_async(self, events: list[dict[str, Any]]) -> dict[str, Any]:
+        """Validate events and dispatch valid ones to Celery for async write.
+
+        Returns the ingestion summary immediately — the actual DB write
+        happens in the background worker.
         """
+        from app.tasks.ingestion import process_events_batch
+
+        valid_rows, errors, total = self._validate_events(events)
+
+        if valid_rows:
+            serializable = _rows_to_json(valid_rows)
+            process_events_batch.delay(serializable)
+
+        return {
+            "accepted": len(valid_rows),
+            "rejected": total - len(valid_rows),
+            "errors": errors,
+        }
+
+    def dispatch_custom_metrics_async(self, metrics: list[dict[str, Any]]) -> dict[str, Any]:
+        """Validate custom metrics and dispatch valid ones to Celery."""
+        from app.tasks.ingestion import process_custom_metrics
+
+        valid_rows, errors, total = self._validate_custom_metrics(metrics)
+
+        if valid_rows:
+            serializable = _rows_to_json(valid_rows)
+            process_custom_metrics.delay(serializable)
+
+        return {
+            "accepted": len(valid_rows),
+            "rejected": total - len(valid_rows),
+            "errors": errors,
+        }
+
+    # -- Validation helpers (shared between sync and async) ---------------------
+
+    def _validate_events(
+        self,
+        events: list[dict[str, Any]],
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
         valid_rows: list[dict[str, Any]] = []
         errors: list[dict[str, Any]] = []
         now = datetime.now(UTC)
@@ -41,23 +109,15 @@ class MetricsService:
             if item_errors:
                 errors.extend({"index": index, **err} for err in item_errors)
             else:
-                assert row is not None  # guaranteed when item_errors is empty
+                assert row is not None
                 valid_rows.append(row)
 
-        if valid_rows:
-            self._repo.bulk_insert_events(valid_rows)
+        return valid_rows, errors, len(events)
 
-        return {
-            "accepted": len(valid_rows),
-            "rejected": len(events) - len(valid_rows),
-            "errors": errors,
-        }
-
-    def process_custom_metrics(self, metrics: list[dict[str, Any]]) -> dict[str, Any]:
-        """Validate and persist a batch of custom metrics.
-
-        Returns a summary with accepted/rejected counts and per-item errors.
-        """
+    def _validate_custom_metrics(
+        self,
+        metrics: list[dict[str, Any]],
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
         valid_rows: list[dict[str, Any]] = []
         errors: list[dict[str, Any]] = []
         now = datetime.now(UTC)
@@ -70,14 +130,7 @@ class MetricsService:
                 assert row is not None
                 valid_rows.append(row)
 
-        if valid_rows:
-            self._repo.bulk_insert_custom_metrics(valid_rows)
-
-        return {
-            "accepted": len(valid_rows),
-            "rejected": len(metrics) - len(valid_rows),
-            "errors": errors,
-        }
+        return valid_rows, errors, len(metrics)
 
     # -- Per-item validation & preparation ------------------------------------
 
@@ -205,3 +258,28 @@ class MetricsService:
                 })
 
         return errors
+
+
+# -- Module-level helpers for Celery serialization ----------------------------
+
+
+def _rows_to_json(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Convert validated row dicts to JSON-serialisable form (datetime → ISO str)."""
+    return [
+        {k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in row.items()}
+        for row in rows
+    ]
+
+
+def rows_from_json(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Convert deserialized row dicts from Celery back (ISO str → datetime).
+
+    Called by ingestion tasks before writing to the repository.
+    """
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        converted = dict(row)
+        if "time" in converted and isinstance(converted["time"], str):
+            converted["time"] = datetime.fromisoformat(converted["time"])
+        out.append(converted)
+    return out

@@ -10,8 +10,6 @@ from app.api.metrics.schemas import (
     EventsBatchSchema,
     IngestionResponseSchema,
 )
-from app.extensions import db
-from app.repositories.metrics_repo import MetricsRepository
 from app.services.metrics_service import MetricsService
 
 blp = Blueprint(
@@ -27,12 +25,9 @@ class MetricEventsResource(MethodView):
     @blp.arguments(EventsBatchSchema)
     @blp.response(202, IngestionResponseSchema)
     def post(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Submit a batch of metric events for ingestion."""
-        repo = MetricsRepository(db.session)
-        service = MetricsService(repo)
-        result = service.process_events(data["events"])
-        db.session.commit()
-        return result
+        """Submit a batch of metric events for async ingestion."""
+        service = MetricsService()
+        return service.dispatch_events_async(data["events"])
 
 
 @blp.route("/custom")
@@ -40,9 +35,6 @@ class CustomMetricsResource(MethodView):
     @blp.arguments(CustomMetricsBatchSchema)
     @blp.response(202, IngestionResponseSchema)
     def post(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Submit a batch of custom metrics for ingestion."""
-        repo = MetricsRepository(db.session)
-        service = MetricsService(repo)
-        result = service.process_custom_metrics(data["metrics"])
-        db.session.commit()
-        return result
+        """Submit a batch of custom metrics for async ingestion."""
+        service = MetricsService()
+        return service.dispatch_custom_metrics_async(data["metrics"])

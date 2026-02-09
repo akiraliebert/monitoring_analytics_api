@@ -71,9 +71,14 @@ def app(
     redis_port = redis_container.get_exposed_port(6379)
     redis_url = f"redis://{redis_host}:{redis_port}/0"
 
+    celery_broker_url = f"redis://{redis_host}:{redis_port}/1"
+    celery_result_url = f"redis://{redis_host}:{redis_port}/2"
+
     class _TestContainerConfig(TestingConfig):
         SQLALCHEMY_DATABASE_URI = db_url
         REDIS_URL = redis_url
+        CELERY_BROKER_URL = celery_broker_url
+        CELERY_RESULT_BACKEND = celery_result_url
 
     _app = create_app(_TestContainerConfig)
 
