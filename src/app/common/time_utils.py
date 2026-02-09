@@ -126,7 +126,9 @@ def validate_time_range(
     if start >= end:
         raise ValidationError(
             "Invalid time range: start must be before end",
-            details=[{"field": "time_range.start", "message": "Must be earlier than time_range.end"}],
+            details=[
+                {"field": "time_range.start", "message": "Must be earlier than time_range.end"}
+            ],
         )
 
     if max_duration is not None and (end - start) > max_duration:

@@ -123,11 +123,7 @@ def register_error_handlers(app: Flask) -> None:
             traceback=traceback.format_exc(),
         )
 
-        message: str
-        if app.debug:
-            message = f"{type(exc).__name__}: {exc}"
-        else:
-            message = "An unexpected error occurred"
+        message = f"{type(exc).__name__}: {exc}" if app.debug else "An unexpected error occurred"
 
         return _build_error_response(
             code="INTERNAL_ERROR",

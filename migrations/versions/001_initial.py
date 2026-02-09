@@ -62,8 +62,8 @@ def upgrade() -> None:
         sa.Column("window", sa.String(10), nullable=False),
         sa.Column("tags_filter", postgresql.JSONB(), server_default=sa.text("'{}'"), nullable=False),
         sa.Column("severity", sa.String(10), nullable=False),
-        sa.Column("cooldown_minutes", sa.Integer(), nullable=False),
-        sa.Column("enabled", sa.Boolean(), nullable=False),
+        sa.Column("cooldown_minutes", sa.Integer(), server_default=sa.text("10"), nullable=False),
+        sa.Column("enabled", sa.Boolean(), server_default=sa.text("true"), nullable=False),
         sa.Column("last_triggered_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
         sa.Column(
             "created_at",

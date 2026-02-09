@@ -7,13 +7,12 @@ from sqlalchemy import ForeignKey, Index, Integer, String, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.common.constants import PREFIXED_ID_LEN
 from app.common.id_utils import generate_prefixed_id
 from app.extensions import db
 
 if TYPE_CHECKING:
     from app.models.dashboard import Dashboard
-
-_ID_LEN = 29  # 3-char prefix + 26-char ULID
 
 
 class Widget(db.Model):  # type: ignore[name-defined, misc]
@@ -23,12 +22,12 @@ class Widget(db.Model):  # type: ignore[name-defined, misc]
     __table_args__ = (Index("idx_widgets_dashboard_id", "dashboard_id"),)
 
     id: Mapped[str] = mapped_column(
-        String(_ID_LEN),
+        String(PREFIXED_ID_LEN),
         primary_key=True,
         default=partial(generate_prefixed_id, "wg_"),
     )
     dashboard_id: Mapped[str] = mapped_column(
-        String(_ID_LEN), ForeignKey("dashboards.id", ondelete="CASCADE")
+        String(PREFIXED_ID_LEN), ForeignKey("dashboards.id", ondelete="CASCADE")
     )
     title: Mapped[str] = mapped_column(String(128))
     type: Mapped[str] = mapped_column(String(20))

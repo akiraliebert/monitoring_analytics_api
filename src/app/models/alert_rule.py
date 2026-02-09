@@ -8,13 +8,12 @@ from sqlalchemy import Boolean, Double, Index, Integer, String, func, text
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.common.constants import PREFIXED_ID_LEN
 from app.common.id_utils import generate_prefixed_id
 from app.extensions import db
 
 if TYPE_CHECKING:
     from app.models.alert_history import AlertHistory
-
-_ID_LEN = 29  # 3-char prefix + 26-char ULID
 
 
 class AlertRule(db.Model):  # type: ignore[name-defined, misc]
@@ -30,7 +29,7 @@ class AlertRule(db.Model):  # type: ignore[name-defined, misc]
     )
 
     id: Mapped[str] = mapped_column(
-        String(_ID_LEN),
+        String(PREFIXED_ID_LEN),
         primary_key=True,
         default=partial(generate_prefixed_id, "ar_"),
     )
@@ -42,8 +41,8 @@ class AlertRule(db.Model):  # type: ignore[name-defined, misc]
     window: Mapped[str] = mapped_column(String(10))
     tags_filter: Mapped[dict[str, str]] = mapped_column(JSONB, server_default=text("'{}'"))
     severity: Mapped[str] = mapped_column(String(10))
-    cooldown_minutes: Mapped[int] = mapped_column(Integer, default=10)
-    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    cooldown_minutes: Mapped[int] = mapped_column(Integer, default=10, server_default=text("10"))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     last_triggered_at: Mapped[datetime | None] = mapped_column(
         TIMESTAMP(timezone=True), nullable=True
     )

@@ -15,7 +15,7 @@ class RedisClient:
     """Thin wrapper around redis.Redis following the Flask extension init_app() pattern."""
 
     def __init__(self) -> None:
-        self._client: redis.Redis | None = None  # type: ignore[type-arg]
+        self._client: redis.Redis[str] | None = None
 
     def init_app(self, app: Flask) -> None:
         self._client = redis.from_url(
@@ -24,7 +24,7 @@ class RedisClient:
         )
 
     @property
-    def client(self) -> redis.Redis:  # type: ignore[type-arg]
+    def client(self) -> redis.Redis[str]:
         if self._client is None:
             raise RuntimeError("RedisClient is not initialized. Call init_app() first.")
         return self._client

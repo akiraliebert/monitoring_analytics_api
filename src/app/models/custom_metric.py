@@ -12,8 +12,10 @@ from app.extensions import db
 class CustomMetric(db.Model):  # type: ignore[name-defined, misc]
     """Custom named metric (counter/gauge/histogram) in a TimescaleDB hypertable.
 
-    The composite (time, name) key is declared for SQLAlchemy's ORM mapper.
-    The actual hypertable is created in the Alembic migration.
+    **Important:** This model exists for schema declaration and Alembic metadata only.
+    All writes MUST use SQLAlchemy Core API (``insert(CustomMetric).values(...)``),
+    never ``session.add()`` — composite PK with ``implicit_returning=False`` is
+    incompatible with ORM identity tracking on hypertables.
     """
 
     __tablename__ = "custom_metrics"

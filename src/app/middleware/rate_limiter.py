@@ -25,6 +25,7 @@ _INTERVAL_MAP: dict[str, int] = {
 }
 
 
+@functools.lru_cache(maxsize=16)
 def parse_rate_limit(limit: str) -> tuple[int, int]:
     """Parse a rate limit string like ``'100/minute'``.
 
@@ -34,8 +35,7 @@ def parse_rate_limit(limit: str) -> tuple[int, int]:
     match = _RATE_LIMIT_RE.match(limit)
     if not match:
         raise ValueError(
-            f"Invalid rate limit format: {limit!r}. "
-            "Expected '<number>/<second|minute|hour>'"
+            f"Invalid rate limit format: {limit!r}. Expected '<number>/<second|minute|hour>'"
         )
     return int(match.group(1)), _INTERVAL_MAP[match.group(2)]
 
@@ -46,9 +46,9 @@ def _get_request_identity() -> str:
         from flask_jwt_extended import get_jwt_identity
 
         identity = get_jwt_identity()
-        if identity is not None:
+        if identity:
             return str(identity)
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     return request.remote_addr or "unknown"
 
@@ -79,7 +79,7 @@ def rate_limit(limit: str | None = None) -> Any:
                     refill_rate=max_tokens,
                     refill_interval=interval,
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:
                 logger.warning(
                     "rate_limit_check_failed",
                     identity=identity,

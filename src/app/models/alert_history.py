@@ -8,13 +8,12 @@ from sqlalchemy import Double, ForeignKey, Index, String, func
 from sqlalchemy.dialects.postgresql import TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.common.constants import PREFIXED_ID_LEN
 from app.common.id_utils import generate_prefixed_id
 from app.extensions import db
 
 if TYPE_CHECKING:
     from app.models.alert_rule import AlertRule
-
-_ID_LEN = 29  # 3-char prefix + 26-char ULID
 
 
 class AlertHistory(db.Model):  # type: ignore[name-defined, misc]
@@ -27,12 +26,12 @@ class AlertHistory(db.Model):  # type: ignore[name-defined, misc]
     )
 
     id: Mapped[str] = mapped_column(
-        String(_ID_LEN),
+        String(PREFIXED_ID_LEN),
         primary_key=True,
         default=partial(generate_prefixed_id, "ah_"),
     )
     rule_id: Mapped[str] = mapped_column(
-        String(_ID_LEN), ForeignKey("alert_rules.id"), nullable=False
+        String(PREFIXED_ID_LEN), ForeignKey("alert_rules.id"), nullable=False
     )
     severity: Mapped[str] = mapped_column(String(10))
     triggered_value: Mapped[float] = mapped_column(Double)
@@ -40,8 +39,6 @@ class AlertHistory(db.Model):  # type: ignore[name-defined, misc]
     triggered_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True), server_default=func.now()
     )
-    resolved_at: Mapped[datetime | None] = mapped_column(
-        TIMESTAMP(timezone=True), nullable=True
-    )
+    resolved_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
 
     rule: Mapped[AlertRule] = relationship("AlertRule", back_populates="history")

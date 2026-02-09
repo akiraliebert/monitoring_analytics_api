@@ -22,9 +22,11 @@ WORKDIR /app
 # Copy installed packages from builder
 COPY --from=builder /install /usr/local
 
-# Copy application source
+# Copy application source and migration infrastructure
 COPY src/ /app/src/
 COPY scripts/ /app/scripts/
+COPY migrations/ /app/migrations/
+COPY alembic.ini /app/
 
 # Ensure exports directory exists
 RUN mkdir -p /tmp/exports && chown appuser:appuser /tmp/exports
@@ -37,4 +39,4 @@ USER appuser
 
 EXPOSE 8000
 
-CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:8000", "app:create_app()"]
+CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:8000", "wsgi:app"]

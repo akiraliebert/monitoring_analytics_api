@@ -97,12 +97,26 @@ class TestingConfig(Config):
     LOG_FORMAT = "text"
 
 
+_DEV_SECRETS = frozenset(
+    {
+        "dev-secret-key-not-for-production",
+        "dev-jwt-secret-not-for-production",
+        "testing-secret-key",
+        "testing-jwt-secret",
+    }
+)
+
+
 class ProductionConfig(Config):
     def __init__(self) -> None:
         if not self.SECRET_KEY:
             raise ValueError("SECRET_KEY environment variable is required in production")
         if not self.JWT_SECRET_KEY:
             raise ValueError("JWT_SECRET_KEY environment variable is required in production")
+        if self.SECRET_KEY in _DEV_SECRETS:
+            raise ValueError("SECRET_KEY must not use a dev/test value in production")
+        if self.JWT_SECRET_KEY in _DEV_SECRETS:
+            raise ValueError("JWT_SECRET_KEY must not use a dev/test value in production")
 
 
 _configs: dict[str, type[Config]] = {

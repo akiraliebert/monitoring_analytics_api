@@ -51,7 +51,7 @@ def paginate(
     Args:
         query: SQLAlchemy query to paginate.
         page: Page number (1-based).
-        per_page: Items per page (1–200, default 50).
+        per_page: Items per page (1-200, default 50).
 
     Returns:
         PaginatedResult with items and pagination metadata.
@@ -66,9 +66,7 @@ def paginate(
     if per_page < 1:
         errors.append({"field": "per_page", "message": "Must be >= 1"})
     elif per_page > MAX_PER_PAGE:
-        errors.append(
-            {"field": "per_page", "message": f"Must be <= {MAX_PER_PAGE}"}
-        )
+        errors.append({"field": "per_page", "message": f"Must be <= {MAX_PER_PAGE}"})
 
     if errors:
         raise ValidationError("Invalid pagination parameters", details=errors)

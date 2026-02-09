@@ -8,13 +8,12 @@ from sqlalchemy import String, func
 from sqlalchemy.dialects.postgresql import TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.common.constants import PREFIXED_ID_LEN
 from app.common.id_utils import generate_prefixed_id
 from app.extensions import db
 
 if TYPE_CHECKING:
     from app.models.widget import Widget
-
-_ID_LEN = 29  # 3-char prefix + 26-char ULID
 
 
 class Dashboard(db.Model):  # type: ignore[name-defined, misc]
@@ -23,7 +22,7 @@ class Dashboard(db.Model):  # type: ignore[name-defined, misc]
     __tablename__ = "dashboards"
 
     id: Mapped[str] = mapped_column(
-        String(_ID_LEN),
+        String(PREFIXED_ID_LEN),
         primary_key=True,
         default=partial(generate_prefixed_id, "db_"),
     )

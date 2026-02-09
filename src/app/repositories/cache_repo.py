@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import json
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import redis
+if TYPE_CHECKING:
+    import redis
 
 # Atomic Token Bucket implementation as a Redis Lua script.
 # Two keys per bucket: {key}:tokens (current token count) and {key}:last_refill (timestamp).
@@ -53,7 +54,7 @@ end
 class CacheRepository:
     """Redis-backed cache for JSON data, rate limiting, and realtime metrics."""
 
-    def __init__(self, client: redis.Redis) -> None:  # type: ignore[type-arg]
+    def __init__(self, client: redis.Redis[str]) -> None:
         self._redis = client
         self._token_bucket = self._redis.register_script(_TOKEN_BUCKET_SCRIPT)
 

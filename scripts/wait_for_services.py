@@ -12,7 +12,11 @@ import os
 import socket
 import sys
 import time
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 def _check_tcp(host: str, port: int, timeout: float = 2.0) -> bool:
@@ -45,7 +49,7 @@ def _parse_host_port(url: str, default_port: int) -> tuple[str, int]:
 
 def wait_for_service(
     name: str,
-    check_fn: callable,  # type: ignore[valid-type]
+    check_fn: Callable[[str, int], bool],
     host: str,
     port: int,
     max_wait: float,
