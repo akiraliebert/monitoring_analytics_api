@@ -38,7 +38,9 @@ services:
              celery -A app.tasks beat --loglevel=info"
 
   timescaledb:
-    image: timescale/timescaledb:latest-pg16
+    build:
+      context: docker/timescaledb
+      dockerfile: Dockerfile
     ports:
       - "5432:5432"
     environment:
