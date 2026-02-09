@@ -20,7 +20,7 @@ class Config:
     # Database (TimescaleDB)
     SQLALCHEMY_DATABASE_URI: str = os.environ.get(
         "DATABASE_URL",
-        "postgresql://monitoring_user:monitoring_pass@timescaledb:5432/monitoring",
+        "postgresql+psycopg://monitoring_user:monitoring_pass@timescaledb:5432/monitoring",
     )
     SQLALCHEMY_ENGINE_OPTIONS: ClassVar[dict[str, Any]] = {
         "pool_size": int(os.environ.get("DATABASE_POOL_SIZE", "10")),
@@ -81,7 +81,7 @@ class TestingConfig(Config):
 
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL",
-        "postgresql://monitoring_user:monitoring_pass@localhost:5432/monitoring_test",
+        "postgresql+psycopg://monitoring_user:monitoring_pass@localhost:5432/monitoring_test",
     )
     SQLALCHEMY_ENGINE_OPTIONS: ClassVar[dict[str, Any]] = {
         "pool_size": 2,
