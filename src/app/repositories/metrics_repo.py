@@ -9,6 +9,7 @@ from app.models.custom_metric import CustomMetric
 from app.models.metric_event import MetricEvent
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from datetime import datetime
 
     from sqlalchemy.orm import Session
@@ -98,6 +99,79 @@ class MetricsRepository:
 
         result = self._session.execute(stmt)
         return [dict(row._mapping) for row in result.all()]
+
+    def stream_events(
+        self,
+        name: str,
+        start: datetime,
+        end: datetime,
+        tags_filter: dict[str, str] | None = None,
+        columns: list[str] | None = None,
+        batch_size: int = 5000,
+    ) -> Iterator[list[dict[str, Any]]]:
+        """Yield batches of metric events for streaming export.
+
+        Args:
+            name: Metric name to filter by.
+            start: Start of time range (inclusive).
+            end: End of time range (exclusive).
+            tags_filter: Optional JSONB containment filter.
+            columns: Columns to select. Default: all.
+            batch_size: Number of rows per yielded batch.
+
+        Yields:
+            Lists of event dicts ordered by time ascending.
+        """
+        all_columns = {
+            "time": MetricEvent.time,
+            "name": MetricEvent.name,
+            "value": MetricEvent.value,
+            "tags": MetricEvent.tags,
+        }
+
+        if columns:
+            selected = []
+            for col in columns:
+                if col in all_columns:
+                    selected.append(all_columns[col])
+                elif col.startswith("tags."):
+                    selected.append(
+                        MetricEvent.tags[col.removeprefix("tags.")].as_string().label(col)
+                    )
+            if not selected:
+                selected = list(all_columns.values())
+        else:
+            selected = list(all_columns.values())
+
+        stmt = (
+            select(*selected)
+            .where(
+                MetricEvent.name == name,
+                MetricEvent.time >= start,
+                MetricEvent.time < end,
+            )
+            .order_by(MetricEvent.time.asc())
+        )
+
+        if tags_filter:
+            stmt = stmt.where(
+                MetricEvent.tags.op("@>")(type_coerce(tags_filter, JSONB))
+            )
+
+        result = self._session.execute(
+            stmt,
+            execution_options={"stream_results": True, "yield_per": batch_size},
+        )
+
+        batch: list[dict[str, Any]] = []
+        for row in result:
+            batch.append(dict(row._mapping))
+            if len(batch) >= batch_size:
+                yield batch
+                batch = []
+
+        if batch:
+            yield batch
 
     def get_metric_names(self) -> list[str]:
         """Return a sorted list of unique metric event names."""
