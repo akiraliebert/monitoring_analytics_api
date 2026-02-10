@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import structlog
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from app.models.alert_history import AlertHistory
 from app.models.alert_rule import AlertRule
@@ -11,6 +13,8 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from sqlalchemy.orm import Session
+
+log = structlog.get_logger(__name__)
 
 
 class AlertRepository:
@@ -75,10 +79,23 @@ class AlertRepository:
 
     # ── Alert History ─────────────────────────────────────────────────────
 
-    def create_history_entry(self, data: dict[str, Any]) -> AlertHistory:
+    def create_history_entry(self, data: dict[str, Any]) -> AlertHistory | None:
+        """Create an alert history entry.
+
+        Returns None when a duplicate unresolved alert already exists for the
+        same rule_id (caught via the partial unique index).
+        """
         entry = AlertHistory(**data)
         self._session.add(entry)
-        self._session.flush()
+        try:
+            self._session.flush()
+        except IntegrityError:
+            self._session.rollback()
+            log.info(
+                "duplicate_unresolved_alert_skipped",
+                rule_id=data.get("rule_id"),
+            )
+            return None
         return entry
 
     def list_history(

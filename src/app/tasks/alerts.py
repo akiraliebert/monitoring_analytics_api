@@ -15,9 +15,10 @@ from psycopg import OperationalError
 from redis import RedisError
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.extensions import db
+from app.extensions import db, redis_client
 from app.repositories.alert_repo import AlertRepository
 from app.repositories.analytics_repo import AnalyticsRepository
+from app.repositories.cache_repo import CacheRepository
 from app.services.alert_service import AlertService
 from app.tasks import celery
 
@@ -47,7 +48,8 @@ def check_alert_rules(
     try:
         alert_repo = AlertRepository(db.session)
         analytics_repo = AnalyticsRepository(db.session)
-        service = AlertService(alert_repo, analytics_repo)
+        cache_repo = CacheRepository(redis_client)
+        service = AlertService(alert_repo, analytics_repo, cache_repo)
 
         result = service.check_rules()
         db.session.commit()

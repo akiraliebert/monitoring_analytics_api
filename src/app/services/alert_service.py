@@ -4,6 +4,8 @@ import math
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+import structlog
+
 from app.common.exceptions import ConflictError, NotFoundError
 from app.common.pagination import DEFAULT_PER_PAGE, PaginationMeta, validate_pagination
 
@@ -12,6 +14,9 @@ if TYPE_CHECKING:
     from app.models.alert_rule import AlertRule
     from app.repositories.alert_repo import AlertRepository
     from app.repositories.analytics_repo import AnalyticsRepository
+    from app.repositories.cache_repo import CacheRepository
+
+log = structlog.get_logger(__name__)
 
 _OP_SYMBOLS: dict[str, str] = {
     "gt": ">",
@@ -37,18 +42,21 @@ class AlertService:
         self,
         alert_repo: AlertRepository,
         analytics_repo: AnalyticsRepository,
+        cache_repo: CacheRepository | None = None,
     ) -> None:
         self._alerts = alert_repo
         self._analytics = analytics_repo
+        self._cache = cache_repo
 
     @classmethod
     def create(cls) -> AlertService:
-        from app.extensions import db
+        from app.extensions import db, redis_client
         from app.repositories.alert_repo import AlertRepository as AlertRepo
         from app.repositories.analytics_repo import AnalyticsRepository as AnalyticsRepo
+        from app.repositories.cache_repo import CacheRepository as CacheRepo
 
         session = db.session
-        return cls(AlertRepo(session), AnalyticsRepo(session))
+        return cls(AlertRepo(session), AnalyticsRepo(session), CacheRepo(redis_client))
 
     # ── CRUD ──────────────────────────────────────────────────────────────
 
@@ -137,7 +145,8 @@ class AlertService:
         """Check all active alert rules against current metric values.
 
         Skips rules that:
-        - Already have an unresolved alert (idempotency)
+        - Already checked in this minute window (Redis idempotency key)
+        - Already have an unresolved alert (DB-level check)
         - Are within cooldown period since last trigger
         - Have no data for the queried window
         """
@@ -149,16 +158,27 @@ class AlertService:
         triggered = 0
         checked = 0
         now = datetime.now(UTC)
+        minute_bucket = now.strftime("%Y%m%d%H%M")
 
         for rule in rules:
             checked += 1
 
+            if self._cache is not None:
+                idempotency_key = f"alert_check:{rule.id}:{minute_bucket}"
+                try:
+                    if self._cache._redis.exists(idempotency_key):
+                        continue
+                except Exception:
+                    log.warning("alert_idempotency_check_failed", rule_id=rule.id)
+
             if rule.id in unresolved_rule_ids:
+                self._set_idempotency_key(rule.id, minute_bucket, rule.cooldown_minutes)
                 continue
 
             if rule.last_triggered_at:
                 cooldown = timedelta(minutes=rule.cooldown_minutes)
                 if now - rule.last_triggered_at < cooldown:
+                    self._set_idempotency_key(rule.id, minute_bucket, rule.cooldown_minutes)
                     continue
 
             value = self._analytics.get_metric_aggregate(
@@ -169,20 +189,36 @@ class AlertService:
             )
 
             if value is None:
+                self._set_idempotency_key(rule.id, minute_bucket, rule.cooldown_minutes)
                 continue
 
             if _check_threshold(value, rule.operator, rule.threshold):
-                self._alerts.create_history_entry({
+                entry = self._alerts.create_history_entry({
                     "rule_id": rule.id,
                     "severity": rule.severity,
                     "triggered_value": value,
                     "threshold": rule.threshold,
                     "triggered_at": now,
                 })
-                self._alerts.update_last_triggered(rule, now)
-                triggered += 1
+                if entry is not None:
+                    self._alerts.update_last_triggered(rule, now)
+                    triggered += 1
+
+            self._set_idempotency_key(rule.id, minute_bucket, rule.cooldown_minutes)
 
         return {"checked": checked, "triggered": triggered}
+
+    def _set_idempotency_key(
+        self, rule_id: str, minute_bucket: str, cooldown_minutes: int,
+    ) -> None:
+        if self._cache is None:
+            return
+        key = f"alert_check:{rule_id}:{minute_bucket}"
+        ttl = cooldown_minutes * 60
+        try:
+            self._cache._redis.set(key, "1", ex=ttl)
+        except Exception:
+            log.warning("alert_idempotency_set_failed", rule_id=rule_id)
 
     def resolve_alerts(self) -> dict[str, Any]:
         """Check unresolved alerts and resolve those whose condition is no longer met."""

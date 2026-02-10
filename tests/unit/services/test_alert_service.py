@@ -254,13 +254,20 @@ class TestCheckRules:
     def setup_method(self) -> None:
         self.alert_repo = MagicMock()
         self.analytics_repo = MagicMock()
-        self.service = AlertService(self.alert_repo, self.analytics_repo)
+        self.cache_repo = MagicMock()
+        self.cache_repo._redis = MagicMock()
+        self.cache_repo._redis.exists.return_value = False
+        self.service = AlertService(
+            self.alert_repo, self.analytics_repo, self.cache_repo,
+        )
 
     def test_triggers_when_threshold_exceeded(self) -> None:
         rule = _make_rule(operator="gt", threshold=500.0)
         self.alert_repo.get_active_rules.return_value = [rule]
         self.alert_repo.get_unresolved_alerts.return_value = []
         self.analytics_repo.get_metric_aggregate.return_value = 600.0
+        entry = _make_history()
+        self.alert_repo.create_history_entry.return_value = entry
 
         result = self.service.check_rules()
 
@@ -309,6 +316,7 @@ class TestCheckRules:
         self.alert_repo.get_active_rules.return_value = [rule]
         self.alert_repo.get_unresolved_alerts.return_value = []
         self.analytics_repo.get_metric_aggregate.return_value = 600.0
+        self.alert_repo.create_history_entry.return_value = _make_history()
 
         result = self.service.check_rules()
 
@@ -337,6 +345,62 @@ class TestCheckRules:
         assert result["triggered"] == 0
         self.analytics_repo.get_metric_aggregate.assert_not_called()
 
+    def test_duplicate_history_entry_skips_trigger(self) -> None:
+        """When create_history_entry returns None (DB duplicate), don't count as triggered."""
+        rule = _make_rule(operator="gt", threshold=500.0)
+        self.alert_repo.get_active_rules.return_value = [rule]
+        self.alert_repo.get_unresolved_alerts.return_value = []
+        self.analytics_repo.get_metric_aggregate.return_value = 600.0
+        self.alert_repo.create_history_entry.return_value = None
+
+        result = self.service.check_rules()
+
+        assert result["checked"] == 1
+        assert result["triggered"] == 0
+        self.alert_repo.create_history_entry.assert_called_once()
+        self.alert_repo.update_last_triggered.assert_not_called()
+
+    def test_skips_rule_when_idempotency_key_exists(self) -> None:
+        """When Redis idempotency key exists, skip the rule entirely."""
+        rule = _make_rule(operator="gt", threshold=500.0)
+        self.alert_repo.get_active_rules.return_value = [rule]
+        self.alert_repo.get_unresolved_alerts.return_value = []
+        self.cache_repo._redis.exists.return_value = True
+
+        result = self.service.check_rules()
+
+        assert result["checked"] == 1
+        assert result["triggered"] == 0
+        self.analytics_repo.get_metric_aggregate.assert_not_called()
+        self.alert_repo.create_history_entry.assert_not_called()
+
+    def test_sets_idempotency_key_after_check(self) -> None:
+        """After checking a rule (trigger or not), set the Redis idempotency key."""
+        rule = _make_rule(operator="gt", threshold=500.0, cooldown_minutes=15)
+        self.alert_repo.get_active_rules.return_value = [rule]
+        self.alert_repo.get_unresolved_alerts.return_value = []
+        self.analytics_repo.get_metric_aggregate.return_value = 400.0
+
+        self.service.check_rules()
+
+        self.cache_repo._redis.set.assert_called()
+        call_args = self.cache_repo._redis.set.call_args
+        assert call_args[0][0].startswith(f"alert_check:{rule.id}:")
+        assert call_args[1]["ex"] == 15 * 60
+
+    def test_works_without_cache_repo(self) -> None:
+        """Graceful fallback when cache_repo is None."""
+        service = AlertService(self.alert_repo, self.analytics_repo, cache_repo=None)
+        rule = _make_rule(operator="gt", threshold=500.0)
+        self.alert_repo.get_active_rules.return_value = [rule]
+        self.alert_repo.get_unresolved_alerts.return_value = []
+        self.analytics_repo.get_metric_aggregate.return_value = 600.0
+        self.alert_repo.create_history_entry.return_value = _make_history()
+
+        result = service.check_rules()
+
+        assert result["triggered"] == 1
+
     def test_all_operators(self) -> None:
         test_cases = [
             ("gt", 500.0, 600.0, True),
@@ -354,11 +418,14 @@ class TestCheckRules:
         for operator, threshold, value, should_trigger in test_cases:
             self.alert_repo.reset_mock()
             self.analytics_repo.reset_mock()
+            self.cache_repo._redis.exists.return_value = False
 
             rule = _make_rule(operator=operator, threshold=threshold)
             self.alert_repo.get_active_rules.return_value = [rule]
             self.alert_repo.get_unresolved_alerts.return_value = []
             self.analytics_repo.get_metric_aggregate.return_value = value
+            if should_trigger:
+                self.alert_repo.create_history_entry.return_value = _make_history()
 
             result = self.service.check_rules()
 
@@ -373,6 +440,7 @@ class TestCheckRules:
         self.alert_repo.get_active_rules.return_value = [rule_a, rule_b]
         self.alert_repo.get_unresolved_alerts.return_value = []
         self.analytics_repo.get_metric_aggregate.side_effect = [600.0, 200.0]
+        self.alert_repo.create_history_entry.return_value = _make_history()
 
         result = self.service.check_rules()
 
