@@ -180,6 +180,26 @@ class TestGetAlertRules:
         assert data["pagination"]["page"] == 1
         assert data["pagination"]["per_page"] == 2
 
+    def test_page_zero_returns_422(self, client: FlaskClient) -> None:
+        resp = client.get(self.url, query_string={"page": 0})
+        assert resp.status_code == 422
+
+    def test_page_negative_returns_422(self, client: FlaskClient) -> None:
+        resp = client.get(self.url, query_string={"page": -1})
+        assert resp.status_code == 422
+
+    def test_per_page_zero_returns_422(self, client: FlaskClient) -> None:
+        resp = client.get(self.url, query_string={"per_page": 0})
+        assert resp.status_code == 422
+
+    def test_per_page_negative_returns_422(self, client: FlaskClient) -> None:
+        resp = client.get(self.url, query_string={"per_page": -1})
+        assert resp.status_code == 422
+
+    def test_per_page_exceeds_max_returns_422(self, client: FlaskClient) -> None:
+        resp = client.get(self.url, query_string={"per_page": 300})
+        assert resp.status_code == 422
+
 
 class TestPutAlertRule:
     """Tests for PUT /api/v1/alerts/rules/<rule_id>."""

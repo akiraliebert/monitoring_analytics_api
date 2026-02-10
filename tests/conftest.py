@@ -112,15 +112,16 @@ def app(
 
     _app = create_app(_TestContainerConfig)
 
-    # Apply alembic migrations through the app's engine
-    with _app.app_context():
-        _apply_migrations(db.engine)
+    try:
+        # Apply alembic migrations through the app's engine
+        with _app.app_context():
+            _apply_migrations(db.engine)
 
-    yield _app
-
-    # Dispose engine pool so pooled connections are closed before container stops
-    with _app.app_context():
-        db.engine.dispose()
+        yield _app
+    finally:
+        # Dispose engine pool so pooled connections are closed before container stops
+        with _app.app_context():
+            db.engine.dispose()
 
 
 def _apply_migrations(engine: object) -> None:
@@ -166,7 +167,7 @@ def db_session(app: Flask) -> Generator[Session, None, None]:
     with app.app_context():
         connection = db.engine.connect()
         transaction = connection.begin()
-        session = SASession(bind=connection)
+        session = SASession(bind=connection, join_transaction_mode="create_savepoint")
 
         yield session
 

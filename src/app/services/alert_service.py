@@ -56,7 +56,7 @@ class AlertService:
         from app.repositories.cache_repo import CacheRepository as CacheRepo
 
         session = db.session
-        return cls(AlertRepo(session), AnalyticsRepo(session), CacheRepo(redis_client))
+        return cls(AlertRepo(session), AnalyticsRepo(session), CacheRepo(redis_client.client))
 
     # ── CRUD ──────────────────────────────────────────────────────────────
 
