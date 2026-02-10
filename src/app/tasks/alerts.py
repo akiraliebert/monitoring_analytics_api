@@ -44,12 +44,16 @@ def check_alert_rules(
     Idempotency: rules that already have an unresolved alert are skipped,
     preventing duplicate alerts when the task is retried.
     """
-    alert_repo = AlertRepository(db.session)
-    analytics_repo = AnalyticsRepository(db.session)
-    service = AlertService(alert_repo, analytics_repo)
+    try:
+        alert_repo = AlertRepository(db.session)
+        analytics_repo = AnalyticsRepository(db.session)
+        service = AlertService(alert_repo, analytics_repo)
 
-    result = service.check_rules()
-    db.session.commit()
+        result = service.check_rules()
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
 
     logger.info(
         "alert_rules_checked",
@@ -74,12 +78,16 @@ def resolve_alerts(
     self: celery.Task,  # type: ignore[name-defined]
 ) -> dict[str, object]:
     """Check unresolved alerts and resolve those whose condition is no longer met."""
-    alert_repo = AlertRepository(db.session)
-    analytics_repo = AnalyticsRepository(db.session)
-    service = AlertService(alert_repo, analytics_repo)
+    try:
+        alert_repo = AlertRepository(db.session)
+        analytics_repo = AnalyticsRepository(db.session)
+        service = AlertService(alert_repo, analytics_repo)
 
-    result = service.resolve_alerts()
-    db.session.commit()
+        result = service.resolve_alerts()
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
 
     logger.info(
         "alerts_resolved",

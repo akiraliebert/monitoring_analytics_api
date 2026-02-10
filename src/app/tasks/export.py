@@ -108,6 +108,7 @@ def generate_export(
         return {"export_id": export_id, "rows_exported": rows_written}
 
     except Exception:
+        db.session.rollback()
         # Mark as failed in Redis so the API can report the error
         failed_data: dict[str, Any] = {
             "export_id": export_id,

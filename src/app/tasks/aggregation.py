@@ -63,23 +63,35 @@ def refresh_continuous_aggregates(
     """
     conn = db.engine.connect().execution_options(isolation_level="AUTOCOMMIT")
     refreshed: list[str] = []
+    failed: list[str] = []
     try:
         for view, interval in _AGGREGATE_VIEWS:
-            conn.execute(
-                text(
-                    f"CALL refresh_continuous_aggregate('{view}',"
-                    f" now() - INTERVAL '{interval}', now())"
+            try:
+                conn.execute(
+                    text(
+                        f"CALL refresh_continuous_aggregate('{view}',"
+                        f" now() - INTERVAL '{interval}', now())"
+                    )
                 )
-            )
-            refreshed.append(view)
+                refreshed.append(view)
+            except Exception:
+                logger.exception("aggregate_refresh_failed", view=view)
+                failed.append(view)
     finally:
         conn.close()
 
     logger.info(
         "continuous_aggregates_refreshed",
-        views=refreshed,
+        refreshed=refreshed,
+        failed=failed,
         task_id=self.request.id,
     )
+
+    if failed:
+        raise RuntimeError(
+            f"Failed to refresh continuous aggregates: {', '.join(failed)}"
+        )
+
     return {"refreshed": refreshed}
 
 
