@@ -71,7 +71,7 @@ class TestPostExportCsv:
             "end": "2025-01-15T00:00:00Z",
         })
 
-        assert resp.status_code == 400
+        assert resp.status_code == 422
 
     def test_start_after_end(self, client: FlaskClient) -> None:
         resp = client.post(self.url, json={
@@ -81,6 +81,24 @@ class TestPostExportCsv:
         })
 
         assert resp.status_code == 400
+
+    def test_invalid_metric_name_returns_422(self, client: FlaskClient) -> None:
+        resp = client.post(self.url, json={
+            "metric_name": "INVALID",
+            "start": "2025-01-01T00:00:00Z",
+            "end": "2025-01-15T00:00:00Z",
+        })
+        assert resp.status_code == 422
+
+    def test_too_many_tags_returns_422(self, client: FlaskClient) -> None:
+        tags = {f"key{i}": f"val{i}" for i in range(21)}
+        resp = client.post(self.url, json={
+            "metric_name": "http_requests",
+            "start": "2025-01-01T00:00:00Z",
+            "end": "2025-01-15T00:00:00Z",
+            "tags_filter": tags,
+        })
+        assert resp.status_code == 422
 
     def test_range_exceeds_90_days(self, client: FlaskClient) -> None:
         start = datetime.now(UTC) - timedelta(days=91)

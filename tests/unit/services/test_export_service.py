@@ -9,6 +9,9 @@ import pytest
 from app.common.exceptions import GoneError, NotFoundError, ValidationError
 from app.services.export_service import ExportService
 
+_START = datetime(2025, 1, 1, tzinfo=UTC)
+_END = datetime(2025, 1, 15, tzinfo=UTC)
+
 
 class TestCreateExport:
     def setup_method(self) -> None:
@@ -24,8 +27,8 @@ class TestCreateExport:
         with patch("app.tasks.export.generate_export") as mock_task:
             result = self.service.create_export(
                 metric_name="http_requests",
-                start="2025-01-01T00:00:00Z",
-                end="2025-01-15T00:00:00Z",
+                start=_START,
+                end=_END,
                 fmt="csv",
             )
 
@@ -40,8 +43,8 @@ class TestCreateExport:
         with patch("app.tasks.export.generate_export") as mock_task:
             result = self.service.create_export(
                 metric_name="http_requests",
-                start="2025-01-01T00:00:00Z",
-                end="2025-01-15T00:00:00Z",
+                start=_START,
+                end=_END,
                 fmt="json",
             )
 
@@ -54,8 +57,8 @@ class TestCreateExport:
         with patch("app.tasks.export.generate_export") as mock_task:
             self.service.create_export(
                 metric_name="http_requests",
-                start="2025-01-01T00:00:00Z",
-                end="2025-01-15T00:00:00Z",
+                start=_START,
+                end=_END,
                 fmt="csv",
                 tags_filter={"service": "api"},
                 columns=["time", "value"],
@@ -65,12 +68,25 @@ class TestCreateExport:
         assert call_kwargs["tags_filter"] == {"service": "api"}
         assert call_kwargs["columns"] == ["time", "value"]
 
+    def test_celery_receives_iso_strings(self) -> None:
+        with patch("app.tasks.export.generate_export") as mock_task:
+            self.service.create_export(
+                metric_name="http_requests",
+                start=_START,
+                end=_END,
+                fmt="csv",
+            )
+
+        call_kwargs = mock_task.delay.call_args[1]
+        assert call_kwargs["start"] == _START.isoformat()
+        assert call_kwargs["end"] == _END.isoformat()
+
     def test_invalid_format_raises(self) -> None:
         with pytest.raises(ValidationError, match="Invalid format"):
             self.service.create_export(
                 metric_name="http_requests",
-                start="2025-01-01T00:00:00Z",
-                end="2025-01-15T00:00:00Z",
+                start=_START,
+                end=_END,
                 fmt="xml",
             )
 
@@ -78,8 +94,8 @@ class TestCreateExport:
         with pytest.raises(ValidationError, match="start must be before end"):
             self.service.create_export(
                 metric_name="http_requests",
-                start="2025-01-15T00:00:00Z",
-                end="2025-01-01T00:00:00Z",
+                start=_END,
+                end=_START,
                 fmt="csv",
             )
 
@@ -89,17 +105,8 @@ class TestCreateExport:
         with pytest.raises(ValidationError, match="exceeds maximum"):
             self.service.create_export(
                 metric_name="http_requests",
-                start=start.isoformat(),
-                end=end.isoformat(),
-                fmt="csv",
-            )
-
-    def test_invalid_timestamp_raises(self) -> None:
-        with pytest.raises(ValidationError, match="Invalid ISO 8601"):
-            self.service.create_export(
-                metric_name="http_requests",
-                start="not-a-date",
-                end="2025-01-15T00:00:00Z",
+                start=start,
+                end=end,
                 fmt="csv",
             )
 
@@ -107,8 +114,8 @@ class TestCreateExport:
         with patch("app.tasks.export.generate_export"):
             self.service.create_export(
                 metric_name="http_requests",
-                start="2025-01-01T00:00:00Z",
-                end="2025-01-15T00:00:00Z",
+                start=_START,
+                end=_END,
                 fmt="csv",
             )
 

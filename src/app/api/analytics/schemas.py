@@ -3,6 +3,12 @@ from __future__ import annotations
 from marshmallow import Schema, fields, validate
 
 from app.common.time_utils import VALID_GRANULARITIES
+from app.common.validators import (
+    CommaSeparatedList,
+    ISO8601Field,
+    PaginationQueryMixin,
+    TagsFilterField,
+)
 
 # ── Query parameter schemas ──────────────────────────────────────────────
 
@@ -10,10 +16,10 @@ from app.common.time_utils import VALID_GRANULARITIES
 class DashboardQuerySchema(Schema):
     """Query parameters for GET /analytics/dashboard/<timerange>."""
 
-    metrics = fields.String(load_default=None, metadata={
+    metrics = CommaSeparatedList(load_default=None, metadata={
         "description": "Comma-separated metric names to filter by",
     })
-    tags = fields.String(load_default=None, metadata={
+    tags = TagsFilterField(load_default=None, metadata={
         "description": "Tag filters in format key:value,key:value",
     })
     granularity = fields.String(
@@ -23,29 +29,27 @@ class DashboardQuerySchema(Schema):
     )
 
 
-class ReportQuerySchema(Schema):
+class ReportQuerySchema(PaginationQueryMixin, Schema):
     """Query parameters for GET /analytics/reports/<metric_type>."""
 
-    start = fields.String(load_default=None, metadata={
+    start = ISO8601Field(load_default=None, metadata={
         "description": "Start of time range (ISO 8601). Default: 24h ago",
     })
-    end = fields.String(load_default=None, metadata={
+    end = ISO8601Field(load_default=None, metadata={
         "description": "End of time range (ISO 8601). Default: now",
     })
     group_by = fields.String(load_default=None, metadata={
         "description": "Tag key to group results by",
     })
-    page = fields.Integer(load_default=1, validate=validate.Range(min=1))
-    per_page = fields.Integer(load_default=50, validate=validate.Range(min=1, max=200))
 
 
 class RealtimeQuerySchema(Schema):
     """Query parameters for GET /analytics/realtime."""
 
-    metrics = fields.String(load_default=None, metadata={
+    metrics = CommaSeparatedList(load_default=None, metadata={
         "description": "Comma-separated metric names to filter by",
     })
-    tags = fields.String(load_default=None, metadata={
+    tags = TagsFilterField(load_default=None, metadata={
         "description": "Tag filters in format key:value,key:value",
     })
 

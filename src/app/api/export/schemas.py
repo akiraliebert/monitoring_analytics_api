@@ -1,22 +1,27 @@
 from __future__ import annotations
 
-from marshmallow import Schema, fields, validate
+from marshmallow import Schema, fields
+
+from app.common.validators import METRIC_NAME_VALIDATORS, ISO8601Field, validate_tags
 
 
 class ExportRequestSchema(Schema):
     """Request body for POST /export/csv and POST /export/json."""
 
-    metric_name = fields.String(required=True, validate=validate.Length(min=1, max=128))
-    start = fields.String(required=True, metadata={
+    metric_name = fields.String(
+        required=True, validate=list(METRIC_NAME_VALIDATORS),
+    )
+    start = ISO8601Field(required=True, metadata={
         "description": "Start of time range (ISO 8601)",
     })
-    end = fields.String(required=True, metadata={
+    end = ISO8601Field(required=True, metadata={
         "description": "End of time range (ISO 8601)",
     })
     tags_filter = fields.Dict(
         keys=fields.String(),
         values=fields.String(),
         load_default=None,
+        validate=validate_tags,
     )
     columns = fields.List(
         fields.String(),

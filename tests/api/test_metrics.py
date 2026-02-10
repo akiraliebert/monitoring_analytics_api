@@ -43,26 +43,21 @@ class TestPostMetricEvents:
         assert data["accepted"] == 2
         assert data["rejected"] == 0
 
-    def test_partial_rejection(self, client: FlaskClient) -> None:
+    def test_invalid_name_rejected_at_schema(self, client: FlaskClient) -> None:
+        """An invalid metric name in any event causes a 422 at schema level."""
         resp = client.post(self.url, json={
             "events": [
                 {"name": "valid_metric", "value": 1.0},
                 {"name": "INVALID_NAME", "value": 1.0},
             ],
         })
+        assert resp.status_code == 422
 
-        assert resp.status_code == 202
-        data = resp.get_json()
-        assert data["accepted"] == 1
-        assert data["rejected"] == 1
-        assert len(data["errors"]) >= 1
-        assert data["errors"][0]["index"] == 1
-
-    def test_all_rejected(self, client: FlaskClient) -> None:
+    def test_old_timestamp_rejected_in_service(self, client: FlaskClient) -> None:
+        """A valid-format but too-old timestamp passes schema and is rejected per-item."""
         old_ts = (datetime.now(UTC) - timedelta(hours=25)).isoformat()
         resp = client.post(self.url, json={
             "events": [
-                {"name": "INVALID", "value": 1.0},
                 {"name": "test_metric", "value": 1.0, "timestamp": old_ts},
             ],
         })
@@ -70,7 +65,7 @@ class TestPostMetricEvents:
         assert resp.status_code == 202
         data = resp.get_json()
         assert data["accepted"] == 0
-        assert data["rejected"] == 2
+        assert data["rejected"] == 1
 
     # -- Marshmallow structural validation (422) ------------------------------
 
@@ -91,6 +86,31 @@ class TestPostMetricEvents:
     def test_missing_required_name(self, client: FlaskClient) -> None:
         resp = client.post(self.url, json={
             "events": [{"value": 1.0}],
+        })
+        assert resp.status_code == 422
+
+    def test_name_too_long_returns_422(self, client: FlaskClient) -> None:
+        resp = client.post(self.url, json={
+            "events": [{"name": "a" * 129, "value": 1.0}],
+        })
+        assert resp.status_code == 422
+
+    def test_name_starts_with_digit_returns_422(self, client: FlaskClient) -> None:
+        resp = client.post(self.url, json={
+            "events": [{"name": "1invalid", "value": 1.0}],
+        })
+        assert resp.status_code == 422
+
+    def test_invalid_timestamp_format_returns_422(self, client: FlaskClient) -> None:
+        resp = client.post(self.url, json={
+            "events": [{"name": "test_metric", "value": 1.0, "timestamp": "not-a-date"}],
+        })
+        assert resp.status_code == 422
+
+    def test_too_many_tags_returns_422(self, client: FlaskClient) -> None:
+        tags = {f"key{i}": f"val{i}" for i in range(21)}
+        resp = client.post(self.url, json={
+            "events": [{"name": "test_metric", "value": 1.0, "tags": tags}],
         })
         assert resp.status_code == 422
 
@@ -153,29 +173,23 @@ class TestPostCustomMetrics:
 
     # -- Business validation (rejected in 202) --------------------------------
 
-    def test_invalid_type_rejected(self, client: FlaskClient) -> None:
+    def test_invalid_type_rejected_at_schema(self, client: FlaskClient) -> None:
+        """An invalid metric type is now caught at schema level → 422."""
         resp = client.post(self.url, json={
             "metrics": [
                 {"name": "test_metric", "type": "unknown", "value": 1.0},
             ],
         })
+        assert resp.status_code == 422
 
-        assert resp.status_code == 202
-        data = resp.get_json()
-        assert data["rejected"] == 1
-        assert data["errors"][0]["field"] == "type"
-
-    def test_counter_negative_rejected(self, client: FlaskClient) -> None:
+    def test_counter_negative_rejected_at_schema(self, client: FlaskClient) -> None:
+        """A negative counter value is now caught at schema level → 422."""
         resp = client.post(self.url, json={
             "metrics": [
                 {"name": "orders_total", "type": "counter", "value": -1.0},
             ],
         })
-
-        assert resp.status_code == 202
-        data = resp.get_json()
-        assert data["rejected"] == 1
-        assert data["errors"][0]["field"] == "value"
+        assert resp.status_code == 422
 
     # -- Marshmallow structural validation (422) ------------------------------
 
@@ -185,6 +199,39 @@ class TestPostCustomMetrics:
 
     def test_missing_metrics_key(self, client: FlaskClient) -> None:
         resp = client.post(self.url, json={})
+        assert resp.status_code == 422
+
+    def test_counter_zero_value_accepted(self, client: FlaskClient) -> None:
+        resp = client.post(self.url, json={
+            "metrics": [
+                {"name": "orders_total", "type": "counter", "value": 0.0},
+            ],
+        })
+
+        assert resp.status_code == 202
+        assert resp.get_json()["accepted"] == 1
+
+    def test_gauge_negative_accepted(self, client: FlaskClient) -> None:
+        resp = client.post(self.url, json={
+            "metrics": [
+                {"name": "temperature", "type": "gauge", "value": -20.0},
+            ],
+        })
+
+        assert resp.status_code == 202
+        assert resp.get_json()["accepted"] == 1
+
+    def test_invalid_metric_name_returns_422(self, client: FlaskClient) -> None:
+        resp = client.post(self.url, json={
+            "metrics": [{"name": "INVALID", "type": "gauge", "value": 1.0}],
+        })
+        assert resp.status_code == 422
+
+    def test_too_many_tags_returns_422(self, client: FlaskClient) -> None:
+        tags = {f"key{i}": f"val{i}" for i in range(21)}
+        resp = client.post(self.url, json={
+            "metrics": [{"name": "test_metric", "type": "gauge", "value": 1.0, "tags": tags}],
+        })
         assert resp.status_code == 422
 
     def test_missing_required_type(self, client: FlaskClient) -> None:

@@ -16,7 +16,6 @@ from app.api.alerts.schemas import (
     AlertRulesQuerySchema,
     AlertRuleUpdateSchema,
 )
-from app.common.time_utils import parse_iso8601
 from app.extensions import db
 from app.middleware.rate_limiter import rate_limit
 from app.repositories.alert_repo import AlertRepository
@@ -109,10 +108,8 @@ class AlertHistoryResource(MethodView):
         """List alert history with optional filters."""
         now = datetime.now(UTC)
 
-        start_raw = query.get("start")
-        end_raw = query.get("end")
-        start = parse_iso8601(start_raw) if start_raw else now - timedelta(hours=24)
-        end = parse_iso8601(end_raw) if end_raw else now
+        start = query.get("start") or (now - timedelta(hours=24))
+        end = query.get("end") or now
 
         service = _build_service()
         return service.get_alert_history(

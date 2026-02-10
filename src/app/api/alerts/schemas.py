@@ -9,6 +9,13 @@ from app.common.constants import (
     VALID_SEVERITIES,
     VALID_WINDOWS,
 )
+from app.common.validators import (
+    METRIC_NAME_VALIDATORS,
+    ISO8601Field,
+    PaginationQueryMixin,
+    StripStringsMixin,
+    validate_tags,
+)
 
 # ── Request schemas ──────────────────────────────────────────────────────
 
@@ -28,14 +35,19 @@ class ConditionSchema(Schema):
     )
 
 
-class AlertRuleCreateSchema(Schema):
+class AlertRuleCreateSchema(StripStringsMixin, Schema):
     """Request body for POST /alerts/rules."""
 
+    _STRIP_FIELDS = ("name", "metric_name")
+
     name = fields.String(required=True, validate=validate.Length(min=1, max=256))
-    metric_name = fields.String(required=True, validate=validate.Length(min=1, max=128))
+    metric_name = fields.String(
+        required=True, validate=list(METRIC_NAME_VALIDATORS),
+    )
     condition = fields.Nested(ConditionSchema, required=True)
     tags_filter = fields.Dict(
         keys=fields.String(), values=fields.String(), load_default=None,
+        validate=validate_tags,
     )
     severity = fields.String(required=True, validate=validate.OneOf(VALID_SEVERITIES))
     cooldown_minutes = fields.Integer(
@@ -43,14 +55,19 @@ class AlertRuleCreateSchema(Schema):
     )
 
 
-class AlertRuleUpdateSchema(Schema):
+class AlertRuleUpdateSchema(StripStringsMixin, Schema):
     """Request body for PUT /alerts/rules/<rule_id>."""
 
+    _STRIP_FIELDS = ("name", "metric_name")
+
     name = fields.String(required=True, validate=validate.Length(min=1, max=256))
-    metric_name = fields.String(required=True, validate=validate.Length(min=1, max=128))
+    metric_name = fields.String(
+        required=True, validate=list(METRIC_NAME_VALIDATORS),
+    )
     condition = fields.Nested(ConditionSchema, required=True)
     tags_filter = fields.Dict(
         keys=fields.String(), values=fields.String(), load_default=None,
+        validate=validate_tags,
     )
     severity = fields.String(required=True, validate=validate.OneOf(VALID_SEVERITIES))
     cooldown_minutes = fields.Integer(
@@ -58,32 +75,28 @@ class AlertRuleUpdateSchema(Schema):
     )
 
 
-class AlertRulesQuerySchema(Schema):
+class AlertRulesQuerySchema(PaginationQueryMixin, Schema):
     """Query parameters for GET /alerts/rules."""
 
     severity = fields.String(
         load_default=None, validate=validate.OneOf(VALID_SEVERITIES),
     )
     enabled = fields.Boolean(load_default=None)
-    page = fields.Integer(load_default=1, validate=validate.Range(min=1))
-    per_page = fields.Integer(load_default=50, validate=validate.Range(min=1, max=200))
 
 
-class AlertHistoryQuerySchema(Schema):
+class AlertHistoryQuerySchema(PaginationQueryMixin, Schema):
     """Query parameters for GET /alerts/history."""
 
     rule_id = fields.String(load_default=None)
     severity = fields.String(
         load_default=None, validate=validate.OneOf(VALID_SEVERITIES),
     )
-    start = fields.String(load_default=None, metadata={
+    start = ISO8601Field(load_default=None, metadata={
         "description": "Start of time range (ISO 8601). Default: 24h ago",
     })
-    end = fields.String(load_default=None, metadata={
+    end = ISO8601Field(load_default=None, metadata={
         "description": "End of time range (ISO 8601). Default: now",
     })
-    page = fields.Integer(load_default=1, validate=validate.Range(min=1))
-    per_page = fields.Integer(load_default=50, validate=validate.Range(min=1, max=200))
 
 
 # ── Response schemas ─────────────────────────────────────────────────────
@@ -108,6 +121,7 @@ class AlertRuleResponseSchema(Schema):
     cooldown_minutes = fields.Integer()
     enabled = fields.Boolean()
     created_at = fields.String()
+    updated_at = fields.String(allow_none=True)
 
 
 class AlertRuleListItemSchema(Schema):

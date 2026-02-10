@@ -159,6 +159,20 @@ class TestPostDashboard:
         resp = client.post(self.url, json=payload)
         assert resp.status_code == 422
 
+    def test_invalid_widget_metric_name_returns_422(self, client: FlaskClient) -> None:
+        payload = _valid_dashboard_payload()
+        payload["widgets"][0]["metric_name"] = "INVALID"
+        resp = client.post(self.url, json=payload)
+        assert resp.status_code == 422
+
+    def test_widget_too_many_tags_returns_422(self, client: FlaskClient) -> None:
+        payload = _valid_dashboard_payload()
+        payload["widgets"][0]["tags_filter"] = {
+            f"key{i}": f"val{i}" for i in range(21)
+        }
+        resp = client.post(self.url, json=payload)
+        assert resp.status_code == 422
+
 
 class TestGetDashboards:
     """Tests for GET /api/v1/dashboards."""

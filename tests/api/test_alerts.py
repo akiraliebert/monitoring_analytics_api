@@ -123,6 +123,17 @@ class TestPostAlertRule:
         resp = client.post(self.url, json=payload)
         assert resp.status_code == 422
 
+    def test_invalid_metric_name_returns_422(self, client: FlaskClient) -> None:
+        payload = _valid_rule_payload(metric_name="INVALID_NAME")
+        resp = client.post(self.url, json=payload)
+        assert resp.status_code == 422
+
+    def test_too_many_tags_returns_422(self, client: FlaskClient) -> None:
+        tags = {f"key{i}": f"val{i}" for i in range(21)}
+        payload = _valid_rule_payload(tags_filter=tags)
+        resp = client.post(self.url, json=payload)
+        assert resp.status_code == 422
+
 
 class TestGetAlertRules:
     """Tests for GET /api/v1/alerts/rules."""

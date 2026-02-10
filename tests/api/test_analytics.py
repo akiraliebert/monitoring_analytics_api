@@ -99,7 +99,7 @@ class TestGetDashboard:
 
     def test_invalid_tags_format(self, client: FlaskClient) -> None:
         resp = client.get(f"{self.url}/1h?tags=invalid_format")
-        assert resp.status_code == 400
+        assert resp.status_code == 422
 
     @patch("app.api.analytics.routes._build_service")
     def test_response_has_series_and_summary(
@@ -325,4 +325,4 @@ class TestGetRealtime:
 
     def test_invalid_tags_format(self, client: FlaskClient) -> None:
         resp = client.get(f"{self.url}?tags=no_colon")
-        assert resp.status_code == 400
+        assert resp.status_code == 422

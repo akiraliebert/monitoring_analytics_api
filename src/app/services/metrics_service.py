@@ -213,16 +213,21 @@ class MetricsService:
 
     @staticmethod
     def _parse_timestamp(
-        ts_str: str | None,
+        ts: str | datetime | None,
         now: datetime,
     ) -> tuple[datetime, list[dict[str, str]]]:
-        if ts_str is None:
+        if ts is None:
             return now, []
 
-        try:
-            dt = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            return now, [{"field": "timestamp", "message": "Must be a valid ISO 8601 datetime"}]
+        if isinstance(ts, datetime):
+            dt = ts
+        else:
+            try:
+                dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+            except (ValueError, AttributeError):
+                return now, [
+                    {"field": "timestamp", "message": "Must be a valid ISO 8601 datetime"},
+                ]
 
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=UTC)

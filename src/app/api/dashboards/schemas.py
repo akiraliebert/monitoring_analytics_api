@@ -4,6 +4,12 @@ from marshmallow import Schema, fields, validate
 
 from app.api.analytics.schemas import PaginationSchema
 from app.common.constants import VALID_AGGREGATIONS, VALID_WIDGET_TYPES
+from app.common.validators import (
+    METRIC_NAME_VALIDATORS,
+    PaginationQueryMixin,
+    StripStringsMixin,
+    validate_tags,
+)
 
 # ── Request schemas ──────────────────────────────────────────────────────
 
@@ -17,22 +23,29 @@ class PositionSchema(Schema):
     h = fields.Integer(required=True, validate=validate.Range(min=1, max=8))
 
 
-class WidgetCreateSchema(Schema):
+class WidgetCreateSchema(StripStringsMixin, Schema):
     """A single widget definition inside a dashboard create/update payload."""
+
+    _STRIP_FIELDS = ("title", "metric_name")
 
     title = fields.String(required=True, validate=validate.Length(min=1, max=128))
     type = fields.String(required=True, validate=validate.OneOf(VALID_WIDGET_TYPES))
-    metric_name = fields.String(required=True, validate=validate.Length(min=1, max=128))
+    metric_name = fields.String(
+        required=True, validate=list(METRIC_NAME_VALIDATORS),
+    )
     aggregation = fields.String(required=True, validate=validate.OneOf(VALID_AGGREGATIONS))
     tags_filter = fields.Dict(
         keys=fields.String(), values=fields.String(), load_default=None,
+        validate=validate_tags,
     )
     position = fields.Nested(PositionSchema, required=True)
 
 
-class DashboardCreateSchema(Schema):
+class DashboardCreateSchema(StripStringsMixin, Schema):
     """Request body for POST /dashboards."""
 
+    _STRIP_FIELDS = ("name", "description")
+
     name = fields.String(required=True, validate=validate.Length(min=1, max=256))
     description = fields.String(
         load_default=None, validate=validate.Length(max=1024),
@@ -44,9 +57,11 @@ class DashboardCreateSchema(Schema):
     )
 
 
-class DashboardUpdateSchema(Schema):
+class DashboardUpdateSchema(StripStringsMixin, Schema):
     """Request body for PUT /dashboards/<dashboard_id>."""
 
+    _STRIP_FIELDS = ("name", "description")
+
     name = fields.String(required=True, validate=validate.Length(min=1, max=256))
     description = fields.String(
         load_default=None, validate=validate.Length(max=1024),
@@ -58,11 +73,8 @@ class DashboardUpdateSchema(Schema):
     )
 
 
-class DashboardsQuerySchema(Schema):
+class DashboardsQuerySchema(PaginationQueryMixin, Schema):
     """Query parameters for GET /dashboards."""
-
-    page = fields.Integer(load_default=1, validate=validate.Range(min=1))
-    per_page = fields.Integer(load_default=50, validate=validate.Range(min=1, max=200))
 
 
 # ── Response schemas ─────────────────────────────────────────────────────

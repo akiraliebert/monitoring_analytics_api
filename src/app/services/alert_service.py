@@ -226,6 +226,7 @@ def _rule_to_detail(rule: AlertRule) -> dict[str, Any]:
         "cooldown_minutes": rule.cooldown_minutes,
         "enabled": rule.enabled,
         "created_at": rule.created_at.isoformat() if rule.created_at else None,
+        "updated_at": rule.updated_at.isoformat() if rule.updated_at else None,
     }
 
 

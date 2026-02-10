@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 from app.common.constants import EXPORT_STATUS_TTL
 from app.common.exceptions import GoneError, NotFoundError, ValidationError
 from app.common.id_utils import generate_prefixed_id
-from app.common.time_utils import parse_iso8601, validate_time_range
+from app.common.time_utils import validate_time_range
 
 if TYPE_CHECKING:
     from app.repositories.cache_repo import CacheRepository
@@ -32,8 +32,8 @@ class ExportService:
     def create_export(
         self,
         metric_name: str,
-        start: str,
-        end: str,
+        start: datetime,
+        end: datetime,
         fmt: str,
         tags_filter: dict[str, str] | None = None,
         columns: list[str] | None = None,
@@ -45,9 +45,7 @@ class ExportService:
                 details=[{"field": "format", "message": "Must be 'csv' or 'json'"}],
             )
 
-        start_dt = parse_iso8601(start)
-        end_dt = parse_iso8601(end)
-        validate_time_range(start_dt, end_dt, max_duration=timedelta(days=MAX_RANGE_DAYS))
+        validate_time_range(start, end, max_duration=timedelta(days=MAX_RANGE_DAYS))
 
         export_id = generate_prefixed_id("exp_")
 
@@ -69,8 +67,8 @@ class ExportService:
         generate_export.delay(
             export_id=export_id,
             metric_name=metric_name,
-            start=start,
-            end=end,
+            start=start.isoformat(),
+            end=end.isoformat(),
             fmt=fmt,
             tags_filter=tags_filter,
             columns=columns,
