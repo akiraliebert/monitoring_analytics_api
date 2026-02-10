@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from app.common.exceptions import ConflictError, NotFoundError
-from app.common.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, PaginationMeta
+from app.common.pagination import DEFAULT_PER_PAGE, PaginationMeta, validate_pagination
 
 if TYPE_CHECKING:
     from app.models.alert_history import AlertHistory
@@ -77,7 +77,7 @@ class AlertService:
         page: int = 1,
         per_page: int = DEFAULT_PER_PAGE,
     ) -> dict[str, Any]:
-        _validate_pagination(page, per_page)
+        validate_pagination(page, per_page)
 
         result = self._alerts.list_rules(
             severity=severity, enabled=enabled, page=page, per_page=per_page,
@@ -102,7 +102,7 @@ class AlertService:
         page: int = 1,
         per_page: int = DEFAULT_PER_PAGE,
     ) -> dict[str, Any]:
-        _validate_pagination(page, per_page)
+        validate_pagination(page, per_page)
 
         result = self._alerts.list_history(
             rule_id=rule_id, severity=severity,
@@ -265,15 +265,3 @@ def _history_to_dict(entry: AlertHistory) -> dict[str, Any]:
     }
 
 
-def _validate_pagination(page: int, per_page: int) -> None:
-    from app.common.exceptions import ValidationError
-
-    errors: list[dict[str, str]] = []
-    if page < 1:
-        errors.append({"field": "page", "message": "Must be >= 1"})
-    if per_page < 1:
-        errors.append({"field": "per_page", "message": "Must be >= 1"})
-    elif per_page > MAX_PER_PAGE:
-        errors.append({"field": "per_page", "message": f"Must be <= {MAX_PER_PAGE}"})
-    if errors:
-        raise ValidationError("Invalid pagination parameters", details=errors)

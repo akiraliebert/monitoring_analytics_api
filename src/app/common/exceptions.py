@@ -59,3 +59,10 @@ class ForbiddenError(AppError):
 
     def __init__(self, message: str = "Insufficient permissions") -> None:
         super().__init__(message, "FORBIDDEN", 403)
+
+
+class GoneError(AppError):
+    """Resource expired or no longer available (410)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, "GONE", 410)

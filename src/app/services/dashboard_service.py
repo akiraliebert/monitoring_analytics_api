@@ -3,8 +3,8 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any
 
-from app.common.exceptions import ConflictError, ValidationError
-from app.common.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, PaginationMeta
+from app.common.exceptions import ConflictError
+from app.common.pagination import DEFAULT_PER_PAGE, PaginationMeta, validate_pagination
 
 if TYPE_CHECKING:
     from app.models.dashboard import Dashboard
@@ -49,7 +49,7 @@ class DashboardService:
         per_page: int = DEFAULT_PER_PAGE,
     ) -> dict[str, Any]:
         """Return paginated list of dashboards (without widget details)."""
-        _validate_pagination(page, per_page)
+        validate_pagination(page, per_page)
 
         items, total = self._dashboards.list(page=page, per_page=per_page)
         pages = max(1, math.ceil(total / per_page))
@@ -165,13 +165,3 @@ def _dashboard_to_list_item(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _validate_pagination(page: int, per_page: int) -> None:
-    errors: list[dict[str, str]] = []
-    if page < 1:
-        errors.append({"field": "page", "message": "Must be >= 1"})
-    if per_page < 1:
-        errors.append({"field": "per_page", "message": "Must be >= 1"})
-    elif per_page > MAX_PER_PAGE:
-        errors.append({"field": "per_page", "message": f"Must be <= {MAX_PER_PAGE}"})
-    if errors:
-        raise ValidationError("Invalid pagination parameters", details=errors)

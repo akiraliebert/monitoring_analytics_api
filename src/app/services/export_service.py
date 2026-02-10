@@ -4,7 +4,8 @@ import os
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from app.common.exceptions import AppError, NotFoundError, ValidationError
+from app.common.constants import EXPORT_STATUS_TTL
+from app.common.exceptions import GoneError, NotFoundError, ValidationError
 from app.common.id_utils import generate_prefixed_id
 from app.common.time_utils import parse_iso8601, validate_time_range
 
@@ -13,14 +14,6 @@ if TYPE_CHECKING:
 
 VALID_FORMATS = frozenset({"csv", "json"})
 MAX_RANGE_DAYS = 90
-_EXPORT_STATUS_TTL = 86400  # 24 hours
-
-
-class GoneError(AppError):
-    """Resource expired or no longer available (410)."""
-
-    def __init__(self, message: str) -> None:
-        super().__init__(message, "GONE", 410)
 
 
 class ExportService:
@@ -68,7 +61,7 @@ class ExportService:
         self._cache.set(
             f"export:{export_id}:status",
             status_data,
-            ttl_seconds=_EXPORT_STATUS_TTL,
+            ttl_seconds=EXPORT_STATUS_TTL,
         )
 
         from app.tasks.export import generate_export

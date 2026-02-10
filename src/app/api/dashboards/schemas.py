@@ -3,10 +3,7 @@ from __future__ import annotations
 from marshmallow import Schema, fields, validate
 
 from app.api.analytics.schemas import PaginationSchema
-
-VALID_WIDGET_TYPES = ("timeseries", "counter", "gauge", "table")
-VALID_AGGREGATIONS = ("avg", "min", "max", "sum", "count", "p95", "p99")
-
+from app.common.constants import VALID_AGGREGATIONS, VALID_WIDGET_TYPES
 
 # ── Request schemas ──────────────────────────────────────────────────────
 

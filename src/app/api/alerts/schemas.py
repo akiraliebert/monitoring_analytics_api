@@ -3,12 +3,12 @@ from __future__ import annotations
 from marshmallow import Schema, fields, validate
 
 from app.api.analytics.schemas import PaginationSchema
-
-VALID_AGGREGATIONS = ("avg", "min", "max", "p95", "p99", "count", "sum")
-VALID_OPERATORS = ("gt", "gte", "lt", "lte", "eq")
-VALID_WINDOWS = ("1m", "5m", "15m", "1h")
-VALID_SEVERITIES = ("info", "warning", "critical")
-
+from app.common.constants import (
+    VALID_AGGREGATIONS,
+    VALID_OPERATORS,
+    VALID_SEVERITIES,
+    VALID_WINDOWS,
+)
 
 # ── Request schemas ──────────────────────────────────────────────────────
 

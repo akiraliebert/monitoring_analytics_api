@@ -18,6 +18,7 @@ from psycopg import OperationalError
 from redis import RedisError
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.common.constants import EXPORT_STATUS_TTL
 from app.extensions import db, redis_client
 from app.repositories.cache_repo import CacheRepository
 from app.repositories.metrics_repo import MetricsRepository
@@ -26,7 +27,6 @@ from app.tasks import celery
 logger = structlog.get_logger(__name__)
 
 _AUTORETRY_FOR = (OperationalError, ConnectionError, RedisError, SQLAlchemyError)
-_EXPORT_STATUS_TTL = 86400  # 24 hours
 
 
 def _parse_iso(value: str) -> datetime:
@@ -96,7 +96,7 @@ def generate_export(
             "created_at": start,
             "completed_at": datetime.now(UTC).isoformat(),
         }
-        cache.set(f"export:{export_id}:status", status_data, ttl_seconds=_EXPORT_STATUS_TTL)
+        cache.set(f"export:{export_id}:status", status_data, ttl_seconds=EXPORT_STATUS_TTL)
 
         logger.info(
             "export_completed",
@@ -116,7 +116,7 @@ def generate_export(
             "error": "Export generation failed",
             "created_at": start,
         }
-        cache.set(f"export:{export_id}:status", failed_data, ttl_seconds=_EXPORT_STATUS_TTL)
+        cache.set(f"export:{export_id}:status", failed_data, ttl_seconds=EXPORT_STATUS_TTL)
 
         # Clean up partial file
         if os.path.isfile(file_path):

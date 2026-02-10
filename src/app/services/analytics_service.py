@@ -9,7 +9,7 @@ from operator import itemgetter
 from typing import TYPE_CHECKING, Any
 
 from app.common.exceptions import ValidationError
-from app.common.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, PaginationMeta
+from app.common.pagination import DEFAULT_PER_PAGE, PaginationMeta, validate_pagination
 from app.common.time_utils import (
     VALID_GRANULARITIES,
     auto_granularity,
@@ -116,7 +116,7 @@ class AnalyticsService:
     ) -> dict[str, Any]:
         """Return an aggregated report for a specific metric."""
         validate_time_range(start, end)
-        _validate_pagination(page, per_page)
+        validate_pagination(page, per_page)
 
         cache_key = _cache_key(
             "cache:report",
@@ -269,13 +269,3 @@ def _format_realtime_metrics(rows: list[dict[str, Any]]) -> list[dict[str, Any]]
     return metrics
 
 
-def _validate_pagination(page: int, per_page: int) -> None:
-    errors: list[dict[str, str]] = []
-    if page < 1:
-        errors.append({"field": "page", "message": "Must be >= 1"})
-    if per_page < 1:
-        errors.append({"field": "per_page", "message": "Must be >= 1"})
-    elif per_page > MAX_PER_PAGE:
-        errors.append({"field": "per_page", "message": f"Must be <= {MAX_PER_PAGE}"})
-    if errors:
-        raise ValidationError("Invalid pagination parameters", details=errors)

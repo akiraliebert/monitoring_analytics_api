@@ -41,6 +41,23 @@ class PaginatedResult:
     pagination: PaginationMeta
 
 
+def validate_pagination(page: int, per_page: int) -> None:
+    """Validate pagination parameters.
+
+    Raises:
+        ValidationError: If page or per_page are out of valid range.
+    """
+    errors: list[dict[str, str]] = []
+    if page < 1:
+        errors.append({"field": "page", "message": "Must be >= 1"})
+    if per_page < 1:
+        errors.append({"field": "per_page", "message": "Must be >= 1"})
+    elif per_page > MAX_PER_PAGE:
+        errors.append({"field": "per_page", "message": f"Must be <= {MAX_PER_PAGE}"})
+    if errors:
+        raise ValidationError("Invalid pagination parameters", details=errors)
+
+
 def paginate(
     query: Query[Any],
     page: int = 1,
