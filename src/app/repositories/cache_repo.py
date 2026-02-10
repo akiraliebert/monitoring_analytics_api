@@ -4,8 +4,12 @@ import json
 import time
 from typing import TYPE_CHECKING, Any
 
+import structlog
+
 if TYPE_CHECKING:
     import redis
+
+log = structlog.get_logger()
 
 # Atomic Token Bucket implementation as a Redis Lua script.
 # Two keys per bucket: {key}:tokens (current token count) and {key}:last_refill (timestamp).
@@ -61,13 +65,20 @@ class CacheRepository:
     # ── Generic JSON cache ─────────────────────────────
 
     def get(self, key: str) -> dict[str, Any] | None:
-        data = self._redis.get(key)
+        try:
+            data = self._redis.get(key)
+        except Exception:
+            log.warning("cache_get_failed", key=key, exc_info=True)
+            return None
         if data is None:
             return None
         return json.loads(data)  # type: ignore[no-any-return]
 
     def set(self, key: str, value: dict[str, Any], ttl_seconds: int) -> None:
-        self._redis.set(key, json.dumps(value, default=str), ex=ttl_seconds)
+        try:
+            self._redis.set(key, json.dumps(value, default=str), ex=ttl_seconds)
+        except Exception:
+            log.warning("cache_set_failed", key=key, exc_info=True)
 
     def delete(self, key: str) -> None:
         self._redis.delete(key)

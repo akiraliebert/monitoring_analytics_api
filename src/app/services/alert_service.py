@@ -41,6 +41,15 @@ class AlertService:
         self._alerts = alert_repo
         self._analytics = analytics_repo
 
+    @classmethod
+    def create(cls) -> AlertService:
+        from app.extensions import db
+        from app.repositories.alert_repo import AlertRepository as AlertRepo
+        from app.repositories.analytics_repo import AnalyticsRepository as AnalyticsRepo
+
+        session = db.session
+        return cls(AlertRepo(session), AnalyticsRepo(session))
+
     # ── CRUD ──────────────────────────────────────────────────────────────
 
     def create_rule(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -49,6 +58,7 @@ class AlertService:
             raise ConflictError(f"Alert rule with name '{data['name']}' already exists")
 
         rule = self._alerts.create_rule(data)
+        self._alerts._session.commit()
         return _rule_to_detail(rule)
 
     def update_rule(self, rule_id: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -62,6 +72,7 @@ class AlertService:
                 raise ConflictError(f"Alert rule with name '{data['name']}' already exists")
 
         rule = self._alerts.update_rule(rule, data)
+        self._alerts._session.commit()
         return _rule_to_detail(rule)
 
     def delete_rule(self, rule_id: str) -> None:
@@ -69,6 +80,7 @@ class AlertService:
         if not rule:
             raise NotFoundError("Alert rule", rule_id)
         self._alerts.delete_rule(rule)
+        self._alerts._session.commit()
 
     def list_rules(
         self,

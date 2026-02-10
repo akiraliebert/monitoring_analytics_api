@@ -29,6 +29,19 @@ class ExportService:
         self._export_dir = export_dir
         self._export_ttl_hours = export_ttl_hours
 
+    @classmethod
+    def create(cls) -> ExportService:
+        from flask import current_app
+
+        from app.extensions import redis_client
+        from app.repositories.cache_repo import CacheRepository as CacheRepo
+
+        return cls(
+            cache=CacheRepo(redis_client.client),
+            export_dir=current_app.config["EXPORT_DIR"],
+            export_ttl_hours=current_app.config["EXPORT_TTL_HOURS"],
+        )
+
     def create_export(
         self,
         metric_name: str,

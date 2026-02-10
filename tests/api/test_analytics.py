@@ -33,7 +33,7 @@ class TestGetDashboard:
             "summary": {"total_datapoints": 0, "metrics_count": 0},
         }
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_valid_timerange(self, mock_build: MagicMock, client: FlaskClient) -> None:
         svc = _mock_service(self._dashboard_response())
         mock_build.return_value = svc
@@ -45,7 +45,7 @@ class TestGetDashboard:
         assert data["timerange"] == "1h"
         assert data["series"] == []
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_all_valid_timeranges(self, mock_build: MagicMock, client: FlaskClient) -> None:
         for tr in ["1h", "6h", "24h", "7d", "30d", "90d"]:
             response = self._dashboard_response()
@@ -60,7 +60,7 @@ class TestGetDashboard:
         resp = client.get(f"{self.url}/2h")
         assert resp.status_code == 400
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_with_metrics_filter(self, mock_build: MagicMock, client: FlaskClient) -> None:
         svc = _mock_service(self._dashboard_response())
         mock_build.return_value = svc
@@ -71,7 +71,7 @@ class TestGetDashboard:
         call_kwargs = svc.get_dashboard.call_args[1]
         assert call_kwargs["metrics_filter"] == ["cpu_usage", "memory_usage"]
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_with_tags_filter(self, mock_build: MagicMock, client: FlaskClient) -> None:
         svc = _mock_service(self._dashboard_response())
         mock_build.return_value = svc
@@ -82,7 +82,7 @@ class TestGetDashboard:
         call_kwargs = svc.get_dashboard.call_args[1]
         assert call_kwargs["tags_filter"] == {"service": "api", "region": "eu"}
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_with_granularity(self, mock_build: MagicMock, client: FlaskClient) -> None:
         svc = _mock_service(self._dashboard_response())
         mock_build.return_value = svc
@@ -101,7 +101,7 @@ class TestGetDashboard:
         resp = client.get(f"{self.url}/1h?tags=invalid_format")
         assert resp.status_code == 422
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_response_has_series_and_summary(
         self, mock_build: MagicMock, client: FlaskClient,
     ) -> None:
@@ -150,7 +150,7 @@ class TestGetReports:
             "pagination": {"page": 1, "per_page": 50, "total": 0, "pages": 1},
         }
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_basic_report(self, mock_build: MagicMock, client: FlaskClient) -> None:
         svc = _mock_service(self._report_response())
         mock_build.return_value = svc
@@ -161,7 +161,7 @@ class TestGetReports:
         data = resp.get_json()
         assert data["metric_type"] == "http_duration"
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_with_time_range(self, mock_build: MagicMock, client: FlaskClient) -> None:
         svc = _mock_service(self._report_response())
         mock_build.return_value = svc
@@ -172,7 +172,7 @@ class TestGetReports:
 
         assert resp.status_code == 200
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_with_group_by(self, mock_build: MagicMock, client: FlaskClient) -> None:
         response = self._report_response()
         response["group_by"] = "endpoint"
@@ -185,7 +185,7 @@ class TestGetReports:
         call_kwargs = svc.get_report.call_args[1]
         assert call_kwargs["group_by"] == "endpoint"
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_with_pagination(self, mock_build: MagicMock, client: FlaskClient) -> None:
         response = self._report_response()
         response["pagination"] = {"page": 2, "per_page": 25, "total": 100, "pages": 4}
@@ -207,7 +207,7 @@ class TestGetReports:
         resp = client.get(f"{self.url}/http_duration?per_page=201")
         assert resp.status_code == 422
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_response_with_groups(self, mock_build: MagicMock, client: FlaskClient) -> None:
         response = self._report_response()
         response["group_by"] = "endpoint"
@@ -234,7 +234,7 @@ class TestGetReports:
         assert data["groups"][0]["key"] == "/checkout"
         assert data["groups"][0]["stats"]["avg"] == 145.0
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_default_time_range_is_24h(
         self, mock_build: MagicMock, client: FlaskClient,
     ) -> None:
@@ -264,7 +264,7 @@ class TestGetRealtime:
             "metrics": [],
         }
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_basic_request(self, mock_build: MagicMock, client: FlaskClient) -> None:
         svc = _mock_service(self._realtime_response())
         mock_build.return_value = svc
@@ -275,7 +275,7 @@ class TestGetRealtime:
         data = resp.get_json()
         assert data["window"] == "5m"
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_with_metrics_filter(self, mock_build: MagicMock, client: FlaskClient) -> None:
         svc = _mock_service(self._realtime_response())
         mock_build.return_value = svc
@@ -286,7 +286,7 @@ class TestGetRealtime:
         call_kwargs = svc.get_realtime.call_args[1]
         assert call_kwargs["metrics_filter"] == ["cpu_usage", "memory_usage"]
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_with_tags_filter(self, mock_build: MagicMock, client: FlaskClient) -> None:
         svc = _mock_service(self._realtime_response())
         mock_build.return_value = svc
@@ -297,7 +297,7 @@ class TestGetRealtime:
         call_kwargs = svc.get_realtime.call_args[1]
         assert call_kwargs["tags_filter"] == {"service": "api"}
 
-    @patch("app.api.analytics.routes._build_service")
+    @patch("app.services.analytics_service.AnalyticsService.create")
     def test_response_with_metrics(self, mock_build: MagicMock, client: FlaskClient) -> None:
         response = self._realtime_response()
         response["metrics"] = [{

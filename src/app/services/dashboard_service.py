@@ -23,6 +23,13 @@ class DashboardService:
         self._dashboards = dashboard_repo
         self._analytics = analytics_service
 
+    @classmethod
+    def create(cls) -> DashboardService:
+        from app.extensions import db
+        from app.repositories.dashboard_repo import DashboardRepository as DashboardRepo
+
+        return cls(DashboardRepo(db.session))
+
     # ── CRUD ──────────────────────────────────────────────────────────────
 
     def create_dashboard(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -36,6 +43,7 @@ class DashboardService:
             "description": data.get("description"),
         }
         dashboard = self._dashboards.create(dashboard_data, widgets_data)
+        self._dashboards._session.commit()
         return _dashboard_to_detail(dashboard)
 
     def get_dashboard(self, dashboard_id: str) -> dict[str, Any]:
@@ -74,11 +82,13 @@ class DashboardService:
             "description": data.get("description"),
         }
         dashboard = self._dashboards.update(dashboard_id, dashboard_data, widgets_data)
+        self._dashboards._session.commit()
         return _dashboard_to_detail(dashboard)
 
     def delete_dashboard(self, dashboard_id: str) -> None:
         """Delete a dashboard and all its widgets."""
         self._dashboards.delete(dashboard_id)
+        self._dashboards._session.commit()
 
     def get_dashboard_with_data(
         self, dashboard_id: str, timerange: str,

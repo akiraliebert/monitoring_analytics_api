@@ -13,9 +13,7 @@ from app.api.dashboards.schemas import (
     DashboardsQuerySchema,
     DashboardUpdateSchema,
 )
-from app.extensions import db
 from app.middleware.rate_limiter import rate_limit
-from app.repositories.dashboard_repo import DashboardRepository
 from app.services.dashboard_service import DashboardService
 
 blp = Blueprint(
@@ -26,11 +24,6 @@ blp = Blueprint(
 )
 
 
-def _build_service() -> DashboardService:
-    dashboard_repo = DashboardRepository(db.session)
-    return DashboardService(dashboard_repo)
-
-
 @blp.route("")
 class DashboardsResource(MethodView):
     @jwt_required()
@@ -39,10 +32,8 @@ class DashboardsResource(MethodView):
     @blp.response(201, DashboardDetailSchema)
     def post(self, data: dict[str, Any]) -> dict[str, Any]:
         """Create a new dashboard."""
-        service = _build_service()
-        result = service.create_dashboard(data)
-        db.session.commit()
-        return result
+        service = DashboardService.create()
+        return service.create_dashboard(data)
 
     @jwt_required()
     @rate_limit()
@@ -50,7 +41,7 @@ class DashboardsResource(MethodView):
     @blp.response(200, DashboardsListResponseSchema)
     def get(self, query: dict[str, Any]) -> dict[str, Any]:
         """List dashboards with pagination."""
-        service = _build_service()
+        service = DashboardService.create()
         return service.list_dashboards(
             page=query["page"],
             per_page=query["per_page"],
@@ -64,7 +55,7 @@ class DashboardResource(MethodView):
     @blp.response(200, DashboardDetailSchema)
     def get(self, dashboard_id: str) -> dict[str, Any]:
         """Get a single dashboard with all widgets."""
-        service = _build_service()
+        service = DashboardService.create()
         return service.get_dashboard(dashboard_id)
 
     @jwt_required()
@@ -73,16 +64,13 @@ class DashboardResource(MethodView):
     @blp.response(200, DashboardDetailSchema)
     def put(self, data: dict[str, Any], dashboard_id: str) -> dict[str, Any]:
         """Update a dashboard (full replacement)."""
-        service = _build_service()
-        result = service.update_dashboard(dashboard_id, data)
-        db.session.commit()
-        return result
+        service = DashboardService.create()
+        return service.update_dashboard(dashboard_id, data)
 
     @jwt_required()
     @rate_limit()
     @blp.response(204)
     def delete(self, dashboard_id: str) -> None:
         """Delete a dashboard."""
-        service = _build_service()
+        service = DashboardService.create()
         service.delete_dashboard(dashboard_id)
-        db.session.commit()

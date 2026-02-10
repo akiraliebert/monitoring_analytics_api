@@ -16,10 +16,7 @@ from app.api.alerts.schemas import (
     AlertRulesQuerySchema,
     AlertRuleUpdateSchema,
 )
-from app.extensions import db
 from app.middleware.rate_limiter import rate_limit
-from app.repositories.alert_repo import AlertRepository
-from app.repositories.analytics_repo import AnalyticsRepository
 from app.services.alert_service import AlertService
 
 blp = Blueprint(
@@ -28,12 +25,6 @@ blp = Blueprint(
     url_prefix="/api/v1/alerts",
     description="Alert rules and history endpoints",
 )
-
-
-def _build_service() -> AlertService:
-    alert_repo = AlertRepository(db.session)
-    analytics_repo = AnalyticsRepository(db.session)
-    return AlertService(alert_repo, analytics_repo)
 
 
 def _flatten_condition(data: dict[str, Any]) -> dict[str, Any]:
@@ -53,11 +44,9 @@ class AlertRulesResource(MethodView):
     @blp.response(201, AlertRuleResponseSchema)
     def post(self, data: dict[str, Any]) -> dict[str, Any]:
         """Create a new alert rule."""
-        service = _build_service()
+        service = AlertService.create()
         flat = _flatten_condition(data)
-        result = service.create_rule(flat)
-        db.session.commit()
-        return result
+        return service.create_rule(flat)
 
     @jwt_required()
     @rate_limit()
@@ -65,7 +54,7 @@ class AlertRulesResource(MethodView):
     @blp.response(200, AlertRulesListResponseSchema)
     def get(self, query: dict[str, Any]) -> dict[str, Any]:
         """List alert rules with optional filters."""
-        service = _build_service()
+        service = AlertService.create()
         return service.list_rules(
             severity=query.get("severity"),
             enabled=query.get("enabled"),
@@ -82,20 +71,17 @@ class AlertRuleResource(MethodView):
     @blp.response(200, AlertRuleResponseSchema)
     def put(self, data: dict[str, Any], rule_id: str) -> dict[str, Any]:
         """Update an existing alert rule (full replacement)."""
-        service = _build_service()
+        service = AlertService.create()
         flat = _flatten_condition(data)
-        result = service.update_rule(rule_id, flat)
-        db.session.commit()
-        return result
+        return service.update_rule(rule_id, flat)
 
     @jwt_required()
     @rate_limit()
     @blp.response(204)
     def delete(self, rule_id: str) -> None:
         """Delete an alert rule."""
-        service = _build_service()
+        service = AlertService.create()
         service.delete_rule(rule_id)
-        db.session.commit()
 
 
 @blp.route("/history")
@@ -111,7 +97,7 @@ class AlertHistoryResource(MethodView):
         start = query.get("start") or (now - timedelta(hours=24))
         end = query.get("end") or now
 
-        service = _build_service()
+        service = AlertService.create()
         return service.get_alert_history(
             rule_id=query.get("rule_id"),
             severity=query.get("severity"),

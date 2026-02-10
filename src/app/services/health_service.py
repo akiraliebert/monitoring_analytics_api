@@ -24,11 +24,26 @@ class HealthService:
         redis_client: Redis[str],
         celery_app: Celery,
         app_start_time: float,
+        retention_raw_days: int = 7,
     ) -> None:
         self._db = db_session
         self._redis = redis_client
         self._celery = celery_app
         self._app_start_time = app_start_time
+        self._retention_raw_days = retention_raw_days
+
+    @classmethod
+    def create(cls, app_start_time: float, retention_raw_days: int = 7) -> HealthService:
+        from app.extensions import db, redis_client
+        from app.tasks import celery
+
+        return cls(
+            db_session=db.session,
+            redis_client=redis_client.client,
+            celery_app=celery,
+            app_start_time=app_start_time,
+            retention_raw_days=retention_raw_days,
+        )
 
     # ── Health check ──────────────────────────────────────────────────────
 
@@ -97,10 +112,10 @@ class HealthService:
     def _check_celery(self) -> dict[str, Any]:
         try:
             inspector = self._celery.control.inspect(timeout=2.0)
-            active = inspector.active()
-            if active is None:
+            pong = inspector.ping()
+            if pong is None:
                 return {"status": "unhealthy", "active_workers": 0}
-            worker_count = len(active)
+            worker_count = len(pong)
             return {"status": "healthy", "active_workers": worker_count}
         except Exception:
             log.warning("celery_health_check_failed", exc_info=True)
@@ -156,7 +171,7 @@ class HealthService:
         result: dict[str, Any] = {
             "timescaledb_size_bytes": 0,
             "oldest_datapoint": None,
-            "retention_policy": "7d",
+            "retention_policy": f"{self._retention_raw_days}d",
         }
 
         try:

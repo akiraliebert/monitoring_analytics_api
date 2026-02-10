@@ -11,12 +11,14 @@ def _make_service(
     redis_client: MagicMock | None = None,
     celery_app: MagicMock | None = None,
     start_time: float | None = None,
+    retention_raw_days: int = 7,
 ) -> HealthService:
     return HealthService(
         db_session=db_session or MagicMock(),
         redis_client=redis_client or MagicMock(),
         celery_app=celery_app or MagicMock(),
         app_start_time=start_time if start_time is not None else time.monotonic(),
+        retention_raw_days=retention_raw_days,
     )
 
 
@@ -28,7 +30,7 @@ class TestCheckHealth:
 
         celery_app = MagicMock()
         inspector = MagicMock()
-        inspector.active.return_value = {"worker1@host": []}
+        inspector.ping.return_value = {"worker1@host": []}
         celery_app.control.inspect.return_value = inspector
 
         service = _make_service(
@@ -60,7 +62,7 @@ class TestCheckHealth:
 
         celery_app = MagicMock()
         inspector = MagicMock()
-        inspector.active.return_value = {"worker1@host": []}
+        inspector.ping.return_value = {"worker1@host": []}
         celery_app.control.inspect.return_value = inspector
 
         service = _make_service(
@@ -83,7 +85,7 @@ class TestCheckHealth:
 
         celery_app = MagicMock()
         inspector = MagicMock()
-        inspector.active.return_value = {"worker1@host": []}
+        inspector.ping.return_value = {"worker1@host": []}
         celery_app.control.inspect.return_value = inspector
 
         service = _make_service(redis_client=redis_client, celery_app=celery_app)
@@ -117,7 +119,7 @@ class TestCheckHealth:
 
         celery_app = MagicMock()
         inspector = MagicMock()
-        inspector.active.return_value = None
+        inspector.ping.return_value = None
         celery_app.control.inspect.return_value = inspector
 
         service = _make_service(redis_client=redis_client, celery_app=celery_app)
@@ -165,7 +167,7 @@ class TestCheckHealth:
 
         celery_app = MagicMock()
         inspector = MagicMock()
-        inspector.active.return_value = {
+        inspector.ping.return_value = {
             "worker1@host": [],
             "worker2@host": [],
             "worker3@host": [],

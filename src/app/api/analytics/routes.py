@@ -17,10 +17,7 @@ from app.api.analytics.schemas import (
 )
 from app.common.exceptions import ValidationError
 from app.common.time_utils import VALID_TIMERANGES
-from app.extensions import db, redis_client
 from app.middleware.rate_limiter import rate_limit
-from app.repositories.analytics_repo import AnalyticsRepository
-from app.repositories.cache_repo import CacheRepository
 from app.services.analytics_service import AnalyticsService
 
 blp = Blueprint(
@@ -29,12 +26,6 @@ blp = Blueprint(
     url_prefix="/api/v1/analytics",
     description="Analytics endpoints: dashboards, reports, realtime",
 )
-
-
-def _build_service() -> AnalyticsService:
-    analytics_repo = AnalyticsRepository(db.session)
-    cache_repo = CacheRepository(redis_client.client)
-    return AnalyticsService(analytics_repo, cache_repo)
 
 
 @blp.route("/dashboard/<timerange>")
@@ -52,7 +43,7 @@ class DashboardResource(MethodView):
                 details=[{"field": "timerange", "message": f"Must be one of: {allowed}"}],
             )
 
-        service = _build_service()
+        service = AnalyticsService.create()
         return service.get_dashboard(
             timerange=timerange,
             metrics_filter=query.get("metrics"),
@@ -74,7 +65,7 @@ class ReportsResource(MethodView):
         start = query.get("start") or (now - timedelta(hours=24))
         end = query.get("end") or now
 
-        service = _build_service()
+        service = AnalyticsService.create()
         return service.get_report(
             metric_name=metric_type,
             start=start,
@@ -93,7 +84,7 @@ class RealtimeResource(MethodView):
     @blp.response(200, RealtimeResponseSchema)
     def get(self, query: dict[str, Any]) -> dict[str, Any]:
         """Get realtime metrics from the last 5 minutes."""
-        service = _build_service()
+        service = AnalyticsService.create()
         return service.get_realtime(
             metrics_filter=query.get("metrics"),
             tags_filter=query.get("tags"),

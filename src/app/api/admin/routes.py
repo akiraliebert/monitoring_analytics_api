@@ -8,10 +8,8 @@ from flask_jwt_extended import jwt_required
 from flask_smorest import Blueprint
 
 from app.api.admin.schemas import HealthResponseSchema, InternalMetricsResponseSchema
-from app.extensions import db, redis_client
 from app.middleware.rate_limiter import rate_limit
 from app.services.health_service import HealthService
-from app.tasks import celery
 
 blp = Blueprint(
     "admin",
@@ -19,15 +17,6 @@ blp = Blueprint(
     url_prefix="/api/v1/admin",
     description="Admin endpoints: health checks and internal metrics",
 )
-
-
-def _build_service() -> HealthService:
-    return HealthService(
-        db_session=db.session,
-        redis_client=redis_client.client,
-        celery_app=celery,
-        app_start_time=current_app.config["APP_START_TIME"],
-    )
 
 
 @blp.route("/health")
@@ -41,7 +30,10 @@ class HealthResource(MethodView):
         Returns 200 when healthy, 503 when degraded.
         No authentication required.
         """
-        service = _build_service()
+        service = HealthService.create(
+            app_start_time=current_app.config["APP_START_TIME"],
+            retention_raw_days=current_app.config["RETENTION_RAW_DAYS"],
+        )
         return service.check_health()
 
 
@@ -52,5 +44,8 @@ class InternalMetricsResource(MethodView):
     @blp.response(200, InternalMetricsResponseSchema)
     def get(self) -> dict[str, Any]:
         """Internal service metrics for monitoring."""
-        service = _build_service()
+        service = HealthService.create(
+            app_start_time=current_app.config["APP_START_TIME"],
+            retention_raw_days=current_app.config["RETENTION_RAW_DAYS"],
+        )
         return service.get_internal_metrics()

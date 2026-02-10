@@ -46,6 +46,14 @@ class AnalyticsService:
         self._analytics = analytics_repo
         self._cache = cache_repo
 
+    @classmethod
+    def create(cls) -> AnalyticsService:
+        from app.extensions import db, redis_client
+        from app.repositories.analytics_repo import AnalyticsRepository as AnalyticsRepo
+        from app.repositories.cache_repo import CacheRepository as CacheRepo
+
+        return cls(AnalyticsRepo(db.session), CacheRepo(redis_client.client))
+
     # ── Dashboard ────────────────────────────────────────────────────────
 
     def get_dashboard(
