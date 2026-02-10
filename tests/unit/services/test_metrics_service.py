@@ -38,11 +38,13 @@ class TestProcessEvents:
         assert result["accepted"] == 1
 
     def test_valid_event_with_tags(self) -> None:
-        events = [{
-            "name": "http_requests",
-            "value": 1.0,
-            "tags": {"service": "payment-api", "endpoint": "/checkout"},
-        }]
+        events = [
+            {
+                "name": "http_requests",
+                "value": 1.0,
+                "tags": {"service": "payment-api", "endpoint": "/checkout"},
+            }
+        ]
         result = self.service.process_events(events)
 
         assert result["accepted"] == 1

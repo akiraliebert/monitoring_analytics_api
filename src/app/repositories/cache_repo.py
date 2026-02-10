@@ -58,7 +58,7 @@ end
 class CacheRepository:
     """Redis-backed cache for JSON data, rate limiting, and realtime metrics."""
 
-    def __init__(self, client: redis.Redis[str]) -> None:
+    def __init__(self, client: redis.Redis) -> None:
         self._redis = client
         self._token_bucket = self._redis.register_script(_TOKEN_BUCKET_SCRIPT)
 
@@ -72,7 +72,7 @@ class CacheRepository:
             return None
         if data is None:
             return None
-        return json.loads(data)  # type: ignore[no-any-return]
+        return json.loads(str(data))  # type: ignore[no-any-return]
 
     def set(self, key: str, value: dict[str, Any], ttl_seconds: int) -> None:
         try:

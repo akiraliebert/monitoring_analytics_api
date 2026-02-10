@@ -93,9 +93,7 @@ class MetricsRepository:
         )
 
         if tags_filter:
-            stmt = stmt.where(
-                MetricEvent.tags.op("@>")(type_coerce(tags_filter, JSONB))
-            )
+            stmt = stmt.where(MetricEvent.tags.op("@>")(type_coerce(tags_filter, JSONB)))
 
         result = self._session.execute(stmt)
         return [dict(row._mapping) for row in result.all()]
@@ -154,9 +152,7 @@ class MetricsRepository:
         )
 
         if tags_filter:
-            stmt = stmt.where(
-                MetricEvent.tags.op("@>")(type_coerce(tags_filter, JSONB))
-            )
+            stmt = stmt.where(MetricEvent.tags.op("@>")(type_coerce(tags_filter, JSONB)))
 
         result = self._session.execute(
             stmt,

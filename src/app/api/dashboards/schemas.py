@@ -31,11 +31,14 @@ class WidgetCreateSchema(StripStringsMixin, Schema):
     title = fields.String(required=True, validate=validate.Length(min=1, max=128))
     type = fields.String(required=True, validate=validate.OneOf(VALID_WIDGET_TYPES))
     metric_name = fields.String(
-        required=True, validate=list(METRIC_NAME_VALIDATORS),
+        required=True,
+        validate=list(METRIC_NAME_VALIDATORS),
     )
     aggregation = fields.String(required=True, validate=validate.OneOf(VALID_AGGREGATIONS))
     tags_filter = fields.Dict(
-        keys=fields.String(), values=fields.String(), load_default=None,
+        keys=fields.String(),
+        values=fields.String(),
+        load_default=None,
         validate=validate_tags,
     )
     position = fields.Nested(PositionSchema, required=True)
@@ -48,7 +51,8 @@ class DashboardCreateSchema(StripStringsMixin, Schema):
 
     name = fields.String(required=True, validate=validate.Length(min=1, max=256))
     description = fields.String(
-        load_default=None, validate=validate.Length(max=1024),
+        load_default=None,
+        validate=validate.Length(max=1024),
     )
     widgets = fields.List(
         fields.Nested(WidgetCreateSchema),
@@ -64,7 +68,8 @@ class DashboardUpdateSchema(StripStringsMixin, Schema):
 
     name = fields.String(required=True, validate=validate.Length(min=1, max=256))
     description = fields.String(
-        load_default=None, validate=validate.Length(max=1024),
+        load_default=None,
+        validate=validate.Length(max=1024),
     )
     widgets = fields.List(
         fields.Nested(WidgetCreateSchema),

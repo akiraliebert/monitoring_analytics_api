@@ -98,9 +98,7 @@ def committed_session(app: Flask) -> Generator[Session, None, None]:
         connection.close()
 
         # Cleanup: delete committed data and clear aggregates
-        cleanup_conn = db.engine.connect().execution_options(
-            isolation_level="AUTOCOMMIT"
-        )
+        cleanup_conn = db.engine.connect().execution_options(isolation_level="AUTOCOMMIT")
         try:
             cleanup_conn.execute(text("DELETE FROM metric_events"))
             for view in ("metrics_1m", "metrics_1h", "metrics_1d"):
@@ -122,12 +120,24 @@ class TestGetDashboardData:
         """Insert events in the same 1-minute bucket, verify aggregation."""
         base = _NOW.replace(second=0) - timedelta(minutes=5)
         events = [
-            {"time": base + timedelta(seconds=10), "name": "latency", "value": 100.0,
-             "tags": {"service": "api"}},
-            {"time": base + timedelta(seconds=20), "name": "latency", "value": 200.0,
-             "tags": {"service": "api"}},
-            {"time": base + timedelta(seconds=30), "name": "latency", "value": 300.0,
-             "tags": {"service": "api"}},
+            {
+                "time": base + timedelta(seconds=10),
+                "name": "latency",
+                "value": 100.0,
+                "tags": {"service": "api"},
+            },
+            {
+                "time": base + timedelta(seconds=20),
+                "name": "latency",
+                "value": 200.0,
+                "tags": {"service": "api"},
+            },
+            {
+                "time": base + timedelta(seconds=30),
+                "name": "latency",
+                "value": 300.0,
+                "tags": {"service": "api"},
+            },
         ]
         _insert_events(committed_session, events)
         committed_session.commit()
@@ -148,10 +158,18 @@ class TestGetDashboardData:
     def test_filters_by_metric_name(self, committed_session: Session) -> None:
         base = _NOW.replace(second=0) - timedelta(minutes=5)
         events = [
-            {"time": base + timedelta(seconds=5), "name": "metric_a", "value": 10.0,
-             "tags": {"s": "1"}},
-            {"time": base + timedelta(seconds=5), "name": "metric_b", "value": 20.0,
-             "tags": {"s": "1"}},
+            {
+                "time": base + timedelta(seconds=5),
+                "name": "metric_a",
+                "value": 10.0,
+                "tags": {"s": "1"},
+            },
+            {
+                "time": base + timedelta(seconds=5),
+                "name": "metric_b",
+                "value": 20.0,
+                "tags": {"s": "1"},
+            },
         ]
         _insert_events(committed_session, events)
         committed_session.commit()
@@ -159,7 +177,9 @@ class TestGetDashboardData:
 
         repo = AnalyticsRepository(committed_session)
         result = repo.get_dashboard_data(
-            timerange="1h", granularity="1m", metrics_filter=["metric_a"],
+            timerange="1h",
+            granularity="1m",
+            metrics_filter=["metric_a"],
         )
 
         names = {r["name"] for r in result}
@@ -168,10 +188,18 @@ class TestGetDashboardData:
     def test_filters_by_tags(self, committed_session: Session) -> None:
         base = _NOW.replace(second=0) - timedelta(minutes=5)
         events = [
-            {"time": base + timedelta(seconds=5), "name": "m", "value": 1.0,
-             "tags": {"service": "api", "region": "eu"}},
-            {"time": base + timedelta(seconds=6), "name": "m", "value": 2.0,
-             "tags": {"service": "worker", "region": "us"}},
+            {
+                "time": base + timedelta(seconds=5),
+                "name": "m",
+                "value": 1.0,
+                "tags": {"service": "api", "region": "eu"},
+            },
+            {
+                "time": base + timedelta(seconds=6),
+                "name": "m",
+                "value": 2.0,
+                "tags": {"service": "worker", "region": "us"},
+            },
         ]
         _insert_events(committed_session, events)
         committed_session.commit()
@@ -179,7 +207,9 @@ class TestGetDashboardData:
 
         repo = AnalyticsRepository(committed_session)
         result = repo.get_dashboard_data(
-            timerange="1h", granularity="1m", tags_filter={"service": "api"},
+            timerange="1h",
+            granularity="1m",
+            tags_filter={"service": "api"},
         )
 
         assert len(result) == 1
@@ -189,8 +219,12 @@ class TestGetDashboardData:
         """Without explicit granularity, auto-selects based on timerange."""
         base = _NOW.replace(second=0) - timedelta(minutes=5)
         events = [
-            {"time": base + timedelta(seconds=5), "name": "auto_g", "value": 42.0,
-             "tags": {"k": "v"}},
+            {
+                "time": base + timedelta(seconds=5),
+                "name": "auto_g",
+                "value": 42.0,
+                "tags": {"k": "v"},
+            },
         ]
         _insert_events(committed_session, events)
         committed_session.commit()
@@ -207,7 +241,8 @@ class TestGetDashboardData:
     def test_empty_result(self, committed_session: Session) -> None:
         repo = AnalyticsRepository(committed_session)
         result = repo.get_dashboard_data(
-            timerange="1h", metrics_filter=["nonexistent_metric"],
+            timerange="1h",
+            metrics_filter=["nonexistent_metric"],
         )
 
         assert result == []
@@ -219,12 +254,9 @@ class TestGetDashboardData:
 class TestGetReport:
     def test_groups_by_tag(self, db_session: Session) -> None:
         events = [
-            _event(name="rpt", value=100.0, offset_seconds=60,
-                   tags={"endpoint": "/checkout"}),
-            _event(name="rpt", value=200.0, offset_seconds=61,
-                   tags={"endpoint": "/checkout"}),
-            _event(name="rpt", value=50.0, offset_seconds=62,
-                   tags={"endpoint": "/products"}),
+            _event(name="rpt", value=100.0, offset_seconds=60, tags={"endpoint": "/checkout"}),
+            _event(name="rpt", value=200.0, offset_seconds=61, tags={"endpoint": "/checkout"}),
+            _event(name="rpt", value=50.0, offset_seconds=62, tags={"endpoint": "/products"}),
         ]
         _insert_events(db_session, events)
 
@@ -269,10 +301,7 @@ class TestGetReport:
         assert stats["count"] == 2
 
     def test_report_has_percentiles_for_raw_source(self, db_session: Session) -> None:
-        events = [
-            _event(name="pct_test", value=float(i), offset_seconds=i)
-            for i in range(1, 101)
-        ]
+        events = [_event(name="pct_test", value=float(i), offset_seconds=i) for i in range(1, 101)]
         _insert_events(db_session, events)
 
         repo = AnalyticsRepository(db_session)
@@ -290,8 +319,7 @@ class TestGetReport:
 
     def test_pagination(self, db_session: Session) -> None:
         events = [
-            _event(name="pag", value=float(i), offset_seconds=i,
-                   tags={"group": f"g{i:02d}"})
+            _event(name="pag", value=float(i), offset_seconds=i, tags={"group": f"g{i:02d}"})
             for i in range(1, 6)
         ]
         _insert_events(db_session, events)
@@ -343,10 +371,10 @@ class TestGetReport:
 class TestGetRealtimeData:
     def test_returns_recent_data(self, db_session: Session) -> None:
         events = [
-            _fresh_event(name="rt_metric", value=100.0, offset_seconds=60,
-                         tags={"service": "api"}),
-            _fresh_event(name="rt_metric", value=200.0, offset_seconds=120,
-                         tags={"service": "api"}),
+            _fresh_event(name="rt_metric", value=100.0, offset_seconds=60, tags={"service": "api"}),
+            _fresh_event(
+                name="rt_metric", value=200.0, offset_seconds=120, tags={"service": "api"}
+            ),
         ]
         _insert_events(db_session, events)
 
@@ -378,11 +406,9 @@ class TestGetRealtimeData:
         """Current window significantly higher than previous -> 'up'."""
         events = [
             # Previous window (6-7 min ago)
-            _fresh_event(name="trend_up", value=100.0, offset_seconds=400,
-                         tags={"s": "1"}),
+            _fresh_event(name="trend_up", value=100.0, offset_seconds=400, tags={"s": "1"}),
             # Current window (1 min ago)
-            _fresh_event(name="trend_up", value=200.0, offset_seconds=60,
-                         tags={"s": "1"}),
+            _fresh_event(name="trend_up", value=200.0, offset_seconds=60, tags={"s": "1"}),
         ]
         _insert_events(db_session, events)
 
@@ -396,11 +422,9 @@ class TestGetRealtimeData:
         """Current window significantly lower than previous -> 'down'."""
         events = [
             # Previous window (6-7 min ago)
-            _fresh_event(name="trend_down", value=200.0, offset_seconds=400,
-                         tags={"s": "1"}),
+            _fresh_event(name="trend_down", value=200.0, offset_seconds=400, tags={"s": "1"}),
             # Current window (1 min ago)
-            _fresh_event(name="trend_down", value=100.0, offset_seconds=60,
-                         tags={"s": "1"}),
+            _fresh_event(name="trend_down", value=100.0, offset_seconds=60, tags={"s": "1"}),
         ]
         _insert_events(db_session, events)
 
@@ -413,8 +437,7 @@ class TestGetRealtimeData:
     def test_trend_stable_no_previous(self, db_session: Session) -> None:
         """No previous window data -> 'stable'."""
         events = [
-            _fresh_event(name="trend_stable", value=100.0, offset_seconds=60,
-                         tags={"s": "1"}),
+            _fresh_event(name="trend_stable", value=100.0, offset_seconds=60, tags={"s": "1"}),
         ]
         _insert_events(db_session, events)
 
@@ -426,10 +449,8 @@ class TestGetRealtimeData:
 
     def test_filters_by_metric_name(self, db_session: Session) -> None:
         events = [
-            _fresh_event(name="rt_a", value=1.0, offset_seconds=60,
-                         tags={"s": "1"}),
-            _fresh_event(name="rt_b", value=2.0, offset_seconds=60,
-                         tags={"s": "1"}),
+            _fresh_event(name="rt_a", value=1.0, offset_seconds=60, tags={"s": "1"}),
+            _fresh_event(name="rt_b", value=2.0, offset_seconds=60, tags={"s": "1"}),
         ]
         _insert_events(db_session, events)
 
@@ -442,10 +463,8 @@ class TestGetRealtimeData:
 
     def test_filters_by_tags(self, db_session: Session) -> None:
         events = [
-            _fresh_event(name="rt_tag", value=1.0, offset_seconds=60,
-                         tags={"service": "api"}),
-            _fresh_event(name="rt_tag", value=2.0, offset_seconds=61,
-                         tags={"service": "worker"}),
+            _fresh_event(name="rt_tag", value=1.0, offset_seconds=60, tags={"service": "api"}),
+            _fresh_event(name="rt_tag", value=2.0, offset_seconds=61, tags={"service": "worker"}),
         ]
         _insert_events(db_session, events)
 

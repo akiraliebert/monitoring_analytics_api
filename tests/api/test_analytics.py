@@ -103,22 +103,28 @@ class TestGetDashboard:
 
     @patch("app.services.analytics_service.AnalyticsService.create")
     def test_response_has_series_and_summary(
-        self, mock_build: MagicMock, client: FlaskClient,
+        self,
+        mock_build: MagicMock,
+        client: FlaskClient,
     ) -> None:
         response = self._dashboard_response()
-        response["series"] = [{
-            "name": "http_requests",
-            "tags": {"service": "api"},
-            "datapoints": [{
-                "timestamp": "2025-01-15T10:00:00+00:00",
-                "avg": 100.0,
-                "min": 50.0,
-                "max": 200.0,
-                "p95": 180.0,
-                "p99": 195.0,
-                "count": 10,
-            }],
-        }]
+        response["series"] = [
+            {
+                "name": "http_requests",
+                "tags": {"service": "api"},
+                "datapoints": [
+                    {
+                        "timestamp": "2025-01-15T10:00:00+00:00",
+                        "avg": 100.0,
+                        "min": 50.0,
+                        "max": 200.0,
+                        "p95": 180.0,
+                        "p99": 195.0,
+                        "count": 10,
+                    }
+                ],
+            }
+        ]
         response["summary"] = {"total_datapoints": 1, "metrics_count": 1}
         svc = _mock_service(response)
         mock_build.return_value = svc
@@ -211,17 +217,19 @@ class TestGetReports:
     def test_response_with_groups(self, mock_build: MagicMock, client: FlaskClient) -> None:
         response = self._report_response()
         response["group_by"] = "endpoint"
-        response["groups"] = [{
-            "key": "/checkout",
-            "stats": {
-                "avg": 145.0,
-                "min": 23.0,
-                "max": 1250.0,
-                "p95": 450.0,
-                "p99": 980.0,
-                "count": 100,
-            },
-        }]
+        response["groups"] = [
+            {
+                "key": "/checkout",
+                "stats": {
+                    "avg": 145.0,
+                    "min": 23.0,
+                    "max": 1250.0,
+                    "p95": 450.0,
+                    "p99": 980.0,
+                    "count": 100,
+                },
+            }
+        ]
         response["pagination"]["total"] = 1
         svc = _mock_service(response)
         mock_build.return_value = svc
@@ -236,7 +244,9 @@ class TestGetReports:
 
     @patch("app.services.analytics_service.AnalyticsService.create")
     def test_default_time_range_is_24h(
-        self, mock_build: MagicMock, client: FlaskClient,
+        self,
+        mock_build: MagicMock,
+        client: FlaskClient,
     ) -> None:
         svc = _mock_service(self._report_response())
         mock_build.return_value = svc
@@ -300,18 +310,20 @@ class TestGetRealtime:
     @patch("app.services.analytics_service.AnalyticsService.create")
     def test_response_with_metrics(self, mock_build: MagicMock, client: FlaskClient) -> None:
         response = self._realtime_response()
-        response["metrics"] = [{
-            "name": "http_requests",
-            "tags": {"service": "api"},
-            "current": {
-                "avg": 100.0,
-                "min": 10.0,
-                "max": 500.0,
-                "count": 200,
-                "rate_per_sec": 0.67,
-            },
-            "trend": "up",
-        }]
+        response["metrics"] = [
+            {
+                "name": "http_requests",
+                "tags": {"service": "api"},
+                "current": {
+                    "avg": 100.0,
+                    "min": 10.0,
+                    "max": 500.0,
+                    "count": 200,
+                    "rate_per_sec": 0.67,
+                },
+                "trend": "up",
+            }
+        ]
         svc = _mock_service(response)
         mock_build.return_value = svc
 

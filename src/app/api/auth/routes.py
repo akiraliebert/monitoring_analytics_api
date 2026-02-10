@@ -25,5 +25,5 @@ class TokenResource(MethodView):
     @blp.response(200, TokenResponseSchema)
     def post(self, data: dict[str, Any]) -> dict[str, Any]:
         """Exchange an API key for a JWT access token."""
-        service = AuthService(db.session)
+        service = AuthService(db.session)  # type: ignore[arg-type]
         return service.authenticate(data["api_key"])

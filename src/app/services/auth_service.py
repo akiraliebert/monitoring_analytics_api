@@ -26,11 +26,7 @@ class AuthService:
         Raises UnauthorizedError if the key is invalid or inactive.
         """
         key_hash = hashlib.sha256(raw_api_key.encode()).hexdigest()
-        api_key = (
-            self._session.query(ApiKey)
-            .filter_by(key_hash=key_hash, is_active=True)
-            .first()
-        )
+        api_key = self._session.query(ApiKey).filter_by(key_hash=key_hash, is_active=True).first()
         if api_key is None:
             raise UnauthorizedError("Invalid API key")
 

@@ -160,12 +160,20 @@ class TestGetAlertRules:
     def test_filter_by_severity(self, client: FlaskClient) -> None:
         name_crit = _unique_name("Crit")
         name_info = _unique_name("Info")
-        client.post("/api/v1/alerts/rules", json=_valid_rule_payload(
-            name=name_crit, severity="critical",
-        ))
-        client.post("/api/v1/alerts/rules", json=_valid_rule_payload(
-            name=name_info, severity="info",
-        ))
+        client.post(
+            "/api/v1/alerts/rules",
+            json=_valid_rule_payload(
+                name=name_crit,
+                severity="critical",
+            ),
+        )
+        client.post(
+            "/api/v1/alerts/rules",
+            json=_valid_rule_payload(
+                name=name_info,
+                severity="info",
+            ),
+        )
 
         resp = client.get(self.url, query_string={"severity": "critical"})
         assert resp.status_code == 200
@@ -206,7 +214,8 @@ class TestPutAlertRule:
 
     def test_update_rule(self, client: FlaskClient) -> None:
         create_resp = client.post(
-            "/api/v1/alerts/rules", json=_valid_rule_payload(),
+            "/api/v1/alerts/rules",
+            json=_valid_rule_payload(),
         )
         rule_id = create_resp.get_json()["id"]
 
@@ -248,7 +257,8 @@ class TestDeleteAlertRule:
 
     def test_delete_rule(self, client: FlaskClient) -> None:
         resp = client.post(
-            "/api/v1/alerts/rules", json=_valid_rule_payload(),
+            "/api/v1/alerts/rules",
+            json=_valid_rule_payload(),
         )
         rule_id = resp.get_json()["id"]
 
@@ -261,7 +271,8 @@ class TestDeleteAlertRule:
 
     def test_delete_is_permanent(self, client: FlaskClient) -> None:
         resp = client.post(
-            "/api/v1/alerts/rules", json=_valid_rule_payload(),
+            "/api/v1/alerts/rules",
+            json=_valid_rule_payload(),
         )
         rule_id = resp.get_json()["id"]
 
@@ -287,11 +298,14 @@ class TestGetAlertHistory:
         assert "pagination" in data
 
     def test_list_history_with_filters(self, client: FlaskClient) -> None:
-        resp = client.get(self.url, query_string={
-            "severity": "critical",
-            "page": 1,
-            "per_page": 10,
-        })
+        resp = client.get(
+            self.url,
+            query_string={
+                "severity": "critical",
+                "page": 1,
+                "per_page": 10,
+            },
+        )
         assert resp.status_code == 200
 
     def test_list_history_invalid_severity_returns_422(self, client: FlaskClient) -> None:

@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import marshmallow
-from flask import Flask
+
+if TYPE_CHECKING:
+    from flask import Flask
 
 from app.common.exceptions import (
     AppError,
@@ -15,7 +19,7 @@ from app.common.exceptions import (
 
 
 class TestAppErrorHandling:
-    def test_validation_error_returns_400(self, client):  # noqa: ANN001
+    def test_validation_error_returns_400(self, client):
         app: Flask = client.application
 
         @app.route("/_test/validation")
@@ -35,7 +39,7 @@ class TestAppErrorHandling:
             {"field": "start", "message": "Must be before end"},
         ]
 
-    def test_not_found_error_returns_404(self, client):  # noqa: ANN001
+    def test_not_found_error_returns_404(self, client):
         app: Flask = client.application
 
         @app.route("/_test/notfound")
@@ -49,7 +53,7 @@ class TestAppErrorHandling:
         assert data["error"]["code"] == "NOT_FOUND"
         assert "db_123" in data["error"]["message"]
 
-    def test_conflict_error_returns_409(self, client):  # noqa: ANN001
+    def test_conflict_error_returns_409(self, client):
         app: Flask = client.application
 
         @app.route("/_test/conflict")
@@ -62,7 +66,7 @@ class TestAppErrorHandling:
         data = resp.get_json()
         assert data["error"]["code"] == "CONFLICT"
 
-    def test_rate_limit_error_returns_429_with_retry_after(self, client):  # noqa: ANN001
+    def test_rate_limit_error_returns_429_with_retry_after(self, client):
         app: Flask = client.application
 
         @app.route("/_test/ratelimit")
@@ -76,7 +80,7 @@ class TestAppErrorHandling:
         assert data["error"]["code"] == "RATE_LIMITED"
         assert resp.headers["Retry-After"] == "30"
 
-    def test_unauthorized_error_returns_401(self, client):  # noqa: ANN001
+    def test_unauthorized_error_returns_401(self, client):
         app: Flask = client.application
 
         @app.route("/_test/unauth")
@@ -89,7 +93,7 @@ class TestAppErrorHandling:
         data = resp.get_json()
         assert data["error"]["code"] == "UNAUTHORIZED"
 
-    def test_forbidden_error_returns_403(self, client):  # noqa: ANN001
+    def test_forbidden_error_returns_403(self, client):
         app: Flask = client.application
 
         @app.route("/_test/forbidden")
@@ -102,7 +106,7 @@ class TestAppErrorHandling:
         data = resp.get_json()
         assert data["error"]["code"] == "FORBIDDEN"
 
-    def test_generic_app_error_returns_custom_status(self, client):  # noqa: ANN001
+    def test_generic_app_error_returns_custom_status(self, client):
         app: Flask = client.application
 
         @app.route("/_test/generic")
@@ -116,7 +120,7 @@ class TestAppErrorHandling:
         assert data["error"]["code"] == "CUSTOM_CODE"
         assert data["error"]["message"] == "Something broke"
 
-    def test_validation_error_without_details(self, client):  # noqa: ANN001
+    def test_validation_error_without_details(self, client):
         app: Flask = client.application
 
         @app.route("/_test/validation_no_details")
@@ -131,7 +135,7 @@ class TestAppErrorHandling:
 
 
 class TestMarshmallowErrorHandling:
-    def test_marshmallow_validation_error_returns_422(self, client):  # noqa: ANN001
+    def test_marshmallow_validation_error_returns_422(self, client):
         app: Flask = client.application
 
         @app.route("/_test/marshmallow")
@@ -151,7 +155,7 @@ class TestMarshmallowErrorHandling:
         fields = {d["field"] for d in data["error"]["details"]}
         assert fields == {"name", "value"}
 
-    def test_marshmallow_single_field_error(self, client):  # noqa: ANN001
+    def test_marshmallow_single_field_error(self, client):
         app: Flask = client.application
 
         @app.route("/_test/marshmallow_single")
@@ -168,7 +172,7 @@ class TestMarshmallowErrorHandling:
 
 
 class TestUnhandledExceptionHandling:
-    def test_unhandled_exception_returns_500(self, client):  # noqa: ANN001
+    def test_unhandled_exception_returns_500(self, client):
         app: Flask = client.application
 
         @app.route("/_test/crash")
@@ -181,7 +185,7 @@ class TestUnhandledExceptionHandling:
         data = resp.get_json()
         assert data["error"]["code"] == "INTERNAL_ERROR"
 
-    def test_unhandled_exception_hides_details_in_production(self, client):  # noqa: ANN001
+    def test_unhandled_exception_hides_details_in_production(self, client):
         app: Flask = client.application
         app.debug = False
 
@@ -195,7 +199,7 @@ class TestUnhandledExceptionHandling:
         assert "secret internal details" not in data["error"]["message"]
         assert data["error"]["message"] == "An unexpected error occurred"
 
-    def test_unhandled_exception_shows_details_in_debug(self, client):  # noqa: ANN001
+    def test_unhandled_exception_shows_details_in_debug(self, client):
         app: Flask = client.application
         app.debug = True
 
@@ -211,14 +215,14 @@ class TestUnhandledExceptionHandling:
 
 
 class TestHttpExceptionHandling:
-    def test_404_for_unknown_route(self, client):  # noqa: ANN001
+    def test_404_for_unknown_route(self, client):
         resp = client.get("/nonexistent/route")
 
         assert resp.status_code == 404
         data = resp.get_json()
         assert data["error"]["code"] == "NOT_FOUND"
 
-    def test_405_method_not_allowed(self, client):  # noqa: ANN001
+    def test_405_method_not_allowed(self, client):
         app: Flask = client.application
 
         @app.route("/_test/get_only", methods=["GET"])

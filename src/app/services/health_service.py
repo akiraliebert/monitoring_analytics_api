@@ -21,7 +21,7 @@ class HealthService:
     def __init__(
         self,
         db_session: Session,
-        redis_client: Redis[str],
+        redis_client: Redis,
         celery_app: Celery,
         app_start_time: float,
         retention_raw_days: int = 7,
@@ -38,7 +38,7 @@ class HealthService:
         from app.tasks import celery
 
         return cls(
-            db_session=db.session,
+            db_session=db.session,  # type: ignore[arg-type]
             redis_client=redis_client.client,
             celery_app=celery,
             app_start_time=app_start_time,
@@ -126,11 +126,11 @@ class HealthService:
     def _collect_request_metrics(self) -> dict[str, Any]:
         """Collect request counters from Redis (best-effort)."""
         try:
-            total = int(self._redis.get("admin:metrics:requests:total") or 0)
-            by_2xx = int(self._redis.get("admin:metrics:requests:2xx") or 0)
-            by_4xx = int(self._redis.get("admin:metrics:requests:4xx") or 0)
-            by_5xx = int(self._redis.get("admin:metrics:requests:5xx") or 0)
-            avg_latency = float(self._redis.get("admin:metrics:requests:avg_latency_ms") or 0)
+            total = int(self._redis.get("admin:metrics:requests:total") or 0)  # type: ignore[arg-type]
+            by_2xx = int(self._redis.get("admin:metrics:requests:2xx") or 0)  # type: ignore[arg-type]
+            by_4xx = int(self._redis.get("admin:metrics:requests:4xx") or 0)  # type: ignore[arg-type]
+            by_5xx = int(self._redis.get("admin:metrics:requests:5xx") or 0)  # type: ignore[arg-type]
+            avg_latency = float(self._redis.get("admin:metrics:requests:avg_latency_ms") or 0)  # type: ignore[arg-type]
         except Exception:
             log.warning("request_metrics_collection_failed", exc_info=True)
             return {"total": 0, "by_status": {"2xx": 0, "4xx": 0, "5xx": 0}, "avg_latency_ms": 0}
@@ -144,11 +144,9 @@ class HealthService:
     def _collect_ingestion_metrics(self) -> dict[str, Any]:
         """Collect ingestion pipeline metrics."""
         try:
-            received = int(self._redis.get("admin:metrics:ingestion:received") or 0)
-            processed = int(self._redis.get("admin:metrics:ingestion:processed") or 0)
-            avg_time = float(
-                self._redis.get("admin:metrics:ingestion:avg_processing_time_ms") or 0
-            )
+            received = int(self._redis.get("admin:metrics:ingestion:received") or 0)  # type: ignore[arg-type]
+            processed = int(self._redis.get("admin:metrics:ingestion:processed") or 0)  # type: ignore[arg-type]
+            avg_time = float(self._redis.get("admin:metrics:ingestion:avg_processing_time_ms") or 0)  # type: ignore[arg-type]
         except Exception:
             log.warning("ingestion_metrics_collection_failed", exc_info=True)
             received = 0
@@ -184,9 +182,7 @@ class HealthService:
             log.warning("storage_size_query_failed", exc_info=True)
 
         try:
-            row = self._db.execute(
-                text("SELECT MIN(time) AS oldest FROM metric_events")
-            ).fetchone()
+            row = self._db.execute(text("SELECT MIN(time) AS oldest FROM metric_events")).fetchone()
             if row and row.oldest is not None:
                 result["oldest_datapoint"] = row.oldest.isoformat()
         except Exception:
@@ -203,7 +199,7 @@ class HealthService:
         }
 
         try:
-            info: dict[str, Any] = self._redis.info("memory")
+            info: dict[str, Any] = self._redis.info("memory")  # type: ignore[assignment]
             result["redis_memory_bytes"] = info.get("used_memory", 0)
         except Exception:
             log.warning("redis_memory_info_failed", exc_info=True)
@@ -214,7 +210,7 @@ class HealthService:
             log.warning("redis_dbsize_failed", exc_info=True)
 
         try:
-            info_stats: dict[str, Any] = self._redis.info("stats")
+            info_stats: dict[str, Any] = self._redis.info("stats")  # type: ignore[assignment]
             hits = info_stats.get("keyspace_hits", 0)
             misses = info_stats.get("keyspace_misses", 0)
             total = hits + misses

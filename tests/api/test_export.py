@@ -15,11 +15,14 @@ class TestPostExportCsv:
     url = "/api/v1/export/csv"
 
     def test_creates_export(self, client: FlaskClient) -> None:
-        resp = client.post(self.url, json={
-            "metric_name": "http_requests",
-            "start": "2025-01-01T00:00:00Z",
-            "end": "2025-01-15T00:00:00Z",
-        })
+        resp = client.post(
+            self.url,
+            json={
+                "metric_name": "http_requests",
+                "start": "2025-01-01T00:00:00Z",
+                "end": "2025-01-15T00:00:00Z",
+            },
+        )
 
         assert resp.status_code == 202
         data = resp.get_json()
@@ -28,86 +31,113 @@ class TestPostExportCsv:
         assert "/status" in data["status_url"]
 
     def test_creates_export_with_tags_and_columns(self, client: FlaskClient) -> None:
-        resp = client.post(self.url, json={
-            "metric_name": "http_requests",
-            "start": "2025-01-01T00:00:00Z",
-            "end": "2025-01-15T00:00:00Z",
-            "tags_filter": {"service": "api"},
-            "columns": ["time", "value"],
-        })
+        resp = client.post(
+            self.url,
+            json={
+                "metric_name": "http_requests",
+                "start": "2025-01-01T00:00:00Z",
+                "end": "2025-01-15T00:00:00Z",
+                "tags_filter": {"service": "api"},
+                "columns": ["time", "value"],
+            },
+        )
 
         assert resp.status_code == 202
         data = resp.get_json()
         assert data["export_id"].startswith("exp_")
 
     def test_missing_metric_name(self, client: FlaskClient) -> None:
-        resp = client.post(self.url, json={
-            "start": "2025-01-01T00:00:00Z",
-            "end": "2025-01-15T00:00:00Z",
-        })
+        resp = client.post(
+            self.url,
+            json={
+                "start": "2025-01-01T00:00:00Z",
+                "end": "2025-01-15T00:00:00Z",
+            },
+        )
 
         assert resp.status_code == 422
 
     def test_missing_start(self, client: FlaskClient) -> None:
-        resp = client.post(self.url, json={
-            "metric_name": "http_requests",
-            "end": "2025-01-15T00:00:00Z",
-        })
+        resp = client.post(
+            self.url,
+            json={
+                "metric_name": "http_requests",
+                "end": "2025-01-15T00:00:00Z",
+            },
+        )
 
         assert resp.status_code == 422
 
     def test_missing_end(self, client: FlaskClient) -> None:
-        resp = client.post(self.url, json={
-            "metric_name": "http_requests",
-            "start": "2025-01-01T00:00:00Z",
-        })
+        resp = client.post(
+            self.url,
+            json={
+                "metric_name": "http_requests",
+                "start": "2025-01-01T00:00:00Z",
+            },
+        )
 
         assert resp.status_code == 422
 
     def test_invalid_start_timestamp(self, client: FlaskClient) -> None:
-        resp = client.post(self.url, json={
-            "metric_name": "http_requests",
-            "start": "not-a-date",
-            "end": "2025-01-15T00:00:00Z",
-        })
+        resp = client.post(
+            self.url,
+            json={
+                "metric_name": "http_requests",
+                "start": "not-a-date",
+                "end": "2025-01-15T00:00:00Z",
+            },
+        )
 
         assert resp.status_code == 422
 
     def test_start_after_end(self, client: FlaskClient) -> None:
-        resp = client.post(self.url, json={
-            "metric_name": "http_requests",
-            "start": "2025-01-15T00:00:00Z",
-            "end": "2025-01-01T00:00:00Z",
-        })
+        resp = client.post(
+            self.url,
+            json={
+                "metric_name": "http_requests",
+                "start": "2025-01-15T00:00:00Z",
+                "end": "2025-01-01T00:00:00Z",
+            },
+        )
 
         assert resp.status_code == 400
 
     def test_invalid_metric_name_returns_422(self, client: FlaskClient) -> None:
-        resp = client.post(self.url, json={
-            "metric_name": "INVALID",
-            "start": "2025-01-01T00:00:00Z",
-            "end": "2025-01-15T00:00:00Z",
-        })
+        resp = client.post(
+            self.url,
+            json={
+                "metric_name": "INVALID",
+                "start": "2025-01-01T00:00:00Z",
+                "end": "2025-01-15T00:00:00Z",
+            },
+        )
         assert resp.status_code == 422
 
     def test_too_many_tags_returns_422(self, client: FlaskClient) -> None:
         tags = {f"key{i}": f"val{i}" for i in range(21)}
-        resp = client.post(self.url, json={
-            "metric_name": "http_requests",
-            "start": "2025-01-01T00:00:00Z",
-            "end": "2025-01-15T00:00:00Z",
-            "tags_filter": tags,
-        })
+        resp = client.post(
+            self.url,
+            json={
+                "metric_name": "http_requests",
+                "start": "2025-01-01T00:00:00Z",
+                "end": "2025-01-15T00:00:00Z",
+                "tags_filter": tags,
+            },
+        )
         assert resp.status_code == 422
 
     def test_range_exceeds_90_days(self, client: FlaskClient) -> None:
         start = datetime.now(UTC) - timedelta(days=91)
         end = datetime.now(UTC)
-        resp = client.post(self.url, json={
-            "metric_name": "http_requests",
-            "start": start.isoformat(),
-            "end": end.isoformat(),
-        })
+        resp = client.post(
+            self.url,
+            json={
+                "metric_name": "http_requests",
+                "start": start.isoformat(),
+                "end": end.isoformat(),
+            },
+        )
 
         assert resp.status_code == 400
 
@@ -118,11 +148,14 @@ class TestPostExportJson:
     url = "/api/v1/export/json"
 
     def test_creates_export(self, client: FlaskClient) -> None:
-        resp = client.post(self.url, json={
-            "metric_name": "http_requests",
-            "start": "2025-01-01T00:00:00Z",
-            "end": "2025-01-15T00:00:00Z",
-        })
+        resp = client.post(
+            self.url,
+            json={
+                "metric_name": "http_requests",
+                "start": "2025-01-01T00:00:00Z",
+                "end": "2025-01-15T00:00:00Z",
+            },
+        )
 
         assert resp.status_code == 202
         data = resp.get_json()
@@ -138,11 +171,14 @@ class TestGetExportStatus:
 
     def test_returns_status_after_creation(self, client: FlaskClient) -> None:
         # Create an export first
-        create_resp = client.post("/api/v1/export/csv", json={
-            "metric_name": "http_requests",
-            "start": "2025-01-01T00:00:00Z",
-            "end": "2025-01-15T00:00:00Z",
-        })
+        create_resp = client.post(
+            "/api/v1/export/csv",
+            json={
+                "metric_name": "http_requests",
+                "start": "2025-01-01T00:00:00Z",
+                "end": "2025-01-15T00:00:00Z",
+            },
+        )
         export_id = create_resp.get_json()["export_id"]
 
         # Check status
@@ -183,11 +219,15 @@ class TestGetExportDownload:
 
         with app.app_context():
             cache = CacheRepository(redis_client.client)
-            cache.set(f"export:{export_id}:status", {
-                "export_id": export_id,
-                "status": "completed",
-                "format": "csv",
-            }, ttl_seconds=300)
+            cache.set(
+                f"export:{export_id}:status",
+                {
+                    "export_id": export_id,
+                    "status": "completed",
+                    "format": "csv",
+                },
+                ttl_seconds=300,
+            )
 
         resp = client.get(self._url(export_id))
 
@@ -207,11 +247,15 @@ class TestGetExportDownload:
 
         with app.app_context():
             cache = CacheRepository(redis_client.client)
-            cache.set(f"export:{export_id}:status", {
-                "export_id": export_id,
-                "status": "processing",
-                "format": "csv",
-            }, ttl_seconds=300)
+            cache.set(
+                f"export:{export_id}:status",
+                {
+                    "export_id": export_id,
+                    "status": "processing",
+                    "format": "csv",
+                },
+                ttl_seconds=300,
+            )
 
         resp = client.get(self._url(export_id))
 
@@ -230,11 +274,15 @@ class TestGetExportDownload:
 
         with app.app_context():
             cache = CacheRepository(redis_client.client)
-            cache.set(f"export:{export_id}:status", {
-                "export_id": export_id,
-                "status": "completed",
-                "format": "csv",
-            }, ttl_seconds=300)
+            cache.set(
+                f"export:{export_id}:status",
+                {
+                    "export_id": export_id,
+                    "status": "completed",
+                    "format": "csv",
+                },
+                ttl_seconds=300,
+            )
 
         resp = client.get(self._url(export_id))
 

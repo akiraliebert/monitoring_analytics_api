@@ -103,10 +103,7 @@ class TestFullPipeline:
 
             # Step 2: Verify raw data landed in TimescaleDB
             count = db.session.execute(
-                text(
-                    "SELECT count(*) FROM metric_events"
-                    " WHERE name = 'pipeline_latency'"
-                )
+                text("SELECT count(*) FROM metric_events WHERE name = 'pipeline_latency'")
             ).scalar()
             db.session.remove()
             assert count == 3
@@ -130,10 +127,7 @@ class TestFullPipeline:
             assert dashboard["granularity"] == "1m"
             assert dashboard["summary"]["metrics_count"] >= 1
 
-            series = [
-                s for s in dashboard["series"]
-                if s["name"] == "pipeline_latency"
-            ]
+            series = [s for s in dashboard["series"] if s["name"] == "pipeline_latency"]
             assert len(series) == 1
             dp = series[0]["datapoints"][0]
             assert dp["avg"] == pytest.approx(200.0, rel=0.01)

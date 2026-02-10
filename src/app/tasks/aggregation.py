@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from typing import TYPE_CHECKING
 
 import structlog
 from psycopg import OperationalError
@@ -24,6 +25,9 @@ from app.extensions import db, redis_client
 from app.repositories.analytics_repo import AnalyticsRepository
 from app.repositories.cache_repo import CacheRepository
 from app.tasks import celery
+
+if TYPE_CHECKING:
+    from celery import Task
 
 logger = structlog.get_logger(__name__)
 
@@ -52,7 +56,7 @@ _REALTIME_TTL = 300  # 5 minutes
     reject_on_worker_lost=True,
 )
 def refresh_continuous_aggregates(
-    self: celery.Task,  # type: ignore[name-defined]
+    self: Task,
 ) -> dict[str, object]:
     """Refresh TimescaleDB continuous aggregates for recent data.
 
@@ -88,9 +92,7 @@ def refresh_continuous_aggregates(
     )
 
     if failed:
-        raise RuntimeError(
-            f"Failed to refresh continuous aggregates: {', '.join(failed)}"
-        )
+        raise RuntimeError(f"Failed to refresh continuous aggregates: {', '.join(failed)}")
 
     return {"refreshed": refreshed}
 
@@ -106,7 +108,7 @@ def refresh_continuous_aggregates(
     reject_on_worker_lost=True,
 )
 def update_realtime_cache(
-    self: celery.Task,  # type: ignore[name-defined]
+    self: Task,
 ) -> dict[str, object]:
     """Populate Redis realtime cache from raw metric events.
 
@@ -115,7 +117,7 @@ def update_realtime_cache(
     ``(name, tags)`` pair, and writes each entry to a Redis hash at
     ``realtime:{name}:{tags_hash}`` with a 5-minute TTL.
     """
-    analytics_repo = AnalyticsRepository(db.session)
+    analytics_repo = AnalyticsRepository(db.session)  # type: ignore[arg-type]
     cache_repo = CacheRepository(redis_client.client)
 
     rows = analytics_repo.get_realtime_data()

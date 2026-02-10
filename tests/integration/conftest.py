@@ -40,9 +40,7 @@ def committed_session(app: Flask) -> Generator[Session, None, None]:
         connection.close()
 
         # Cleanup: delete committed data and clear aggregates
-        cleanup_conn = db.engine.connect().execution_options(
-            isolation_level="AUTOCOMMIT"
-        )
+        cleanup_conn = db.engine.connect().execution_options(isolation_level="AUTOCOMMIT")
         try:
             cleanup_conn.execute(text("DELETE FROM metric_events"))
             cleanup_conn.execute(text("DELETE FROM custom_metrics"))

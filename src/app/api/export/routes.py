@@ -90,6 +90,4 @@ class ExportDownloadResource(MethodView):
                 as_attachment=True,
             )
         except FileNotFoundError:
-            raise GoneError(
-                f"Export file for '{export_id}' has expired or been deleted"
-            ) from None
+            raise GoneError(f"Export file for '{export_id}' has expired or been deleted") from None

@@ -28,7 +28,7 @@ class DashboardService:
         from app.extensions import db
         from app.repositories.dashboard_repo import DashboardRepository as DashboardRepo
 
-        return cls(DashboardRepo(db.session))
+        return cls(DashboardRepo(db.session))  # type: ignore[arg-type]
 
     # ── CRUD ──────────────────────────────────────────────────────────────
 
@@ -59,18 +59,23 @@ class DashboardService:
         """Return paginated list of dashboards (without widget details)."""
         validate_pagination(page, per_page)
 
-        items, total = self._dashboards.list(page=page, per_page=per_page)
+        items, total = self._dashboards.list_all(page=page, per_page=per_page)
         pages = max(1, math.ceil(total / per_page))
 
         return {
             "items": [_dashboard_to_list_item(row) for row in items],
             "pagination": PaginationMeta(
-                page=page, per_page=per_page, total=total, pages=pages,
+                page=page,
+                per_page=per_page,
+                total=total,
+                pages=pages,
             ).to_dict(),
         }
 
     def update_dashboard(
-        self, dashboard_id: str, data: dict[str, Any],
+        self,
+        dashboard_id: str,
+        data: dict[str, Any],
     ) -> dict[str, Any]:
         """Full replacement of dashboard and its widgets."""
         if not self._dashboards.check_name_unique(data["name"], exclude_id=dashboard_id):
@@ -91,7 +96,9 @@ class DashboardService:
         self._dashboards._session.commit()
 
     def get_dashboard_with_data(
-        self, dashboard_id: str, timerange: str,
+        self,
+        dashboard_id: str,
+        timerange: str,
     ) -> dict[str, Any]:
         """Return dashboard definition enriched with metric data for each widget."""
         if self._analytics is None:
@@ -119,17 +126,19 @@ def _extract_widgets(raw_widgets: list[dict[str, Any]]) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     for w in raw_widgets:
         position = w.get("position", {})
-        result.append({
-            "title": w["title"],
-            "type": w["type"],
-            "metric_name": w["metric_name"],
-            "aggregation": w["aggregation"],
-            "tags_filter": w.get("tags_filter") or {},
-            "position_x": position["x"],
-            "position_y": position["y"],
-            "position_w": position["w"],
-            "position_h": position["h"],
-        })
+        result.append(
+            {
+                "title": w["title"],
+                "type": w["type"],
+                "metric_name": w["metric_name"],
+                "aggregation": w["aggregation"],
+                "tags_filter": w.get("tags_filter") or {},
+                "position_x": position["x"],
+                "position_y": position["y"],
+                "position_w": position["w"],
+                "position_h": position["h"],
+            }
+        )
     return result
 
 
@@ -173,5 +182,3 @@ def _dashboard_to_list_item(row: dict[str, Any]) -> dict[str, Any]:
         "created_at": dashboard.created_at.isoformat() if dashboard.created_at else None,
         "updated_at": dashboard.updated_at.isoformat() if dashboard.updated_at else None,
     }
-
-

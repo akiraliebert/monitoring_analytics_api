@@ -42,12 +42,19 @@ class TestRefreshContinuousAggregates:
         now = datetime.now(UTC)
         base = now.replace(second=0, microsecond=0) - timedelta(seconds=30)
         events = [
-            {"time": base, "name": "agg_test", "value": 100.0,
-             "tags": {"service": "api"}},
-            {"time": base + timedelta(seconds=5), "name": "agg_test", "value": 200.0,
-             "tags": {"service": "api"}},
-            {"time": base + timedelta(seconds=10), "name": "agg_test", "value": 300.0,
-             "tags": {"service": "api"}},
+            {"time": base, "name": "agg_test", "value": 100.0, "tags": {"service": "api"}},
+            {
+                "time": base + timedelta(seconds=5),
+                "name": "agg_test",
+                "value": 200.0,
+                "tags": {"service": "api"},
+            },
+            {
+                "time": base + timedelta(seconds=10),
+                "name": "agg_test",
+                "value": 300.0,
+                "tags": {"service": "api"},
+            },
         ]
         _insert_and_commit(committed_session, events)
 
@@ -92,9 +99,7 @@ class TestRefreshContinuousAggregates:
 
         for name, expected_val in [("metric_a", 10.0), ("metric_b", 90.0)]:
             row = committed_session.execute(
-                text(
-                    "SELECT avg_value FROM metrics_1m WHERE name = :name"
-                ),
+                text("SELECT avg_value FROM metrics_1m WHERE name = :name"),
                 {"name": name},
             ).one()
             assert row.avg_value == pytest.approx(expected_val)
@@ -113,10 +118,18 @@ class TestUpdateRealtimeCache:
         now = datetime.now(UTC)
         tags = {"service": "payment-api"}
         events = [
-            {"time": now - timedelta(seconds=60), "name": "rt_task_test",
-             "value": 100.0, "tags": tags},
-            {"time": now - timedelta(seconds=90), "name": "rt_task_test",
-             "value": 200.0, "tags": tags},
+            {
+                "time": now - timedelta(seconds=60),
+                "name": "rt_task_test",
+                "value": 100.0,
+                "tags": tags,
+            },
+            {
+                "time": now - timedelta(seconds=90),
+                "name": "rt_task_test",
+                "value": 200.0,
+                "tags": tags,
+            },
         ]
         _insert_and_commit(committed_session, events)
 
@@ -143,8 +156,12 @@ class TestUpdateRealtimeCache:
         now = datetime.now(UTC)
         tags = {"service": "ttl-test"}
         events = [
-            {"time": now - timedelta(seconds=30), "name": "ttl_metric",
-             "value": 42.0, "tags": tags},
+            {
+                "time": now - timedelta(seconds=30),
+                "name": "ttl_metric",
+                "value": 42.0,
+                "tags": tags,
+            },
         ]
         _insert_and_commit(committed_session, events)
 
@@ -176,11 +193,19 @@ class TestUpdateRealtimeCache:
         tags = {"service": "trend-test"}
         events = [
             # Previous window (6-7 min ago)
-            {"time": now - timedelta(seconds=400), "name": "trend_metric",
-             "value": 100.0, "tags": tags},
+            {
+                "time": now - timedelta(seconds=400),
+                "name": "trend_metric",
+                "value": 100.0,
+                "tags": tags,
+            },
             # Current window (1 min ago)
-            {"time": now - timedelta(seconds=60), "name": "trend_metric",
-             "value": 200.0, "tags": tags},
+            {
+                "time": now - timedelta(seconds=60),
+                "name": "trend_metric",
+                "value": 200.0,
+                "tags": tags,
+            },
         ]
         _insert_and_commit(committed_session, events)
 
@@ -198,9 +223,7 @@ class TestComputeTagsHash:
         assert compute_tags_hash(tags) == compute_tags_hash(tags)
 
     def test_key_order_independent(self) -> None:
-        assert compute_tags_hash({"a": "1", "b": "2"}) == compute_tags_hash(
-            {"b": "2", "a": "1"}
-        )
+        assert compute_tags_hash({"a": "1", "b": "2"}) == compute_tags_hash({"b": "2", "a": "1"})
 
     def test_different_tags_different_hash(self) -> None:
         assert compute_tags_hash({"a": "1"}) != compute_tags_hash({"a": "2"})

@@ -9,14 +9,21 @@ class ExportRequestSchema(Schema):
     """Request body for POST /export/csv and POST /export/json."""
 
     metric_name = fields.String(
-        required=True, validate=list(METRIC_NAME_VALIDATORS),
+        required=True,
+        validate=list(METRIC_NAME_VALIDATORS),
     )
-    start = ISO8601Field(required=True, metadata={
-        "description": "Start of time range (ISO 8601)",
-    })
-    end = ISO8601Field(required=True, metadata={
-        "description": "End of time range (ISO 8601)",
-    })
+    start = ISO8601Field(
+        required=True,
+        metadata={
+            "description": "Start of time range (ISO 8601)",
+        },
+    )
+    end = ISO8601Field(
+        required=True,
+        metadata={
+            "description": "End of time range (ISO 8601)",
+        },
+    )
     tags_filter = fields.Dict(
         keys=fields.String(),
         values=fields.String(),

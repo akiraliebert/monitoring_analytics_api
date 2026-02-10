@@ -173,16 +173,20 @@ class MetricsService:
 
         metric_type: str = metric["type"]
         if metric_type not in VALID_METRIC_TYPES:
-            errors.append({
-                "field": "type",
-                "message": f"Must be one of: {', '.join(sorted(VALID_METRIC_TYPES))}",
-            })
+            errors.append(
+                {
+                    "field": "type",
+                    "message": f"Must be one of: {', '.join(sorted(VALID_METRIC_TYPES))}",
+                }
+            )
 
         if metric_type == "counter" and metric["value"] < 0:
-            errors.append({
-                "field": "value",
-                "message": "Counter value must be >= 0",
-            })
+            errors.append(
+                {
+                    "field": "value",
+                    "message": "Counter value must be >= 0",
+                }
+            )
 
         tags = metric.get("tags")
         if tags:
@@ -247,20 +251,26 @@ class MetricsService:
 
         for key, value in tags.items():
             if not key or len(key) > MAX_TAG_KEY_LENGTH:
-                errors.append({
-                    "field": f"tags.{key}",
-                    "message": f"Tag key must be 1-{MAX_TAG_KEY_LENGTH} characters",
-                })
+                errors.append(
+                    {
+                        "field": f"tags.{key}",
+                        "message": f"Tag key must be 1-{MAX_TAG_KEY_LENGTH} characters",
+                    }
+                )
             if not isinstance(value, str):
-                errors.append({
-                    "field": f"tags.{key}",
-                    "message": "Tag value must be a string",
-                })
+                errors.append(
+                    {
+                        "field": f"tags.{key}",
+                        "message": "Tag value must be a string",
+                    }
+                )
             elif not value or len(value) > MAX_TAG_VALUE_LENGTH:
-                errors.append({
-                    "field": f"tags.{key}",
-                    "message": f"Tag value must be 1-{MAX_TAG_VALUE_LENGTH} characters",
-                })
+                errors.append(
+                    {
+                        "field": f"tags.{key}",
+                        "message": f"Tag value must be 1-{MAX_TAG_VALUE_LENGTH} characters",
+                    }
+                )
 
         return errors
 

@@ -56,7 +56,11 @@ class AlertService:
         from app.repositories.cache_repo import CacheRepository as CacheRepo
 
         session = db.session
-        return cls(AlertRepo(session), AnalyticsRepo(session), CacheRepo(redis_client.client))
+        return cls(
+            AlertRepo(session),  # type: ignore[arg-type]
+            AnalyticsRepo(session),  # type: ignore[arg-type]
+            CacheRepo(redis_client.client),
+        )
 
     # ── CRUD ──────────────────────────────────────────────────────────────
 
@@ -100,7 +104,10 @@ class AlertService:
         validate_pagination(page, per_page)
 
         result = self._alerts.list_rules(
-            severity=severity, enabled=enabled, page=page, per_page=per_page,
+            severity=severity,
+            enabled=enabled,
+            page=page,
+            per_page=per_page,
         )
         items: list[AlertRule] = result["items"]
         total: int = result["total"]
@@ -109,7 +116,10 @@ class AlertService:
         return {
             "items": [_rule_to_list_item(r) for r in items],
             "pagination": PaginationMeta(
-                page=page, per_page=per_page, total=total, pages=pages,
+                page=page,
+                per_page=per_page,
+                total=total,
+                pages=pages,
             ).to_dict(),
         }
 
@@ -125,8 +135,12 @@ class AlertService:
         validate_pagination(page, per_page)
 
         result = self._alerts.list_history(
-            rule_id=rule_id, severity=severity,
-            start=start, end=end, page=page, per_page=per_page,
+            rule_id=rule_id,
+            severity=severity,
+            start=start,
+            end=end,
+            page=page,
+            per_page=per_page,
         )
         items: list[AlertHistory] = result["items"]
         total: int = result["total"]
@@ -135,7 +149,10 @@ class AlertService:
         return {
             "items": [_history_to_dict(h) for h in items],
             "pagination": PaginationMeta(
-                page=page, per_page=per_page, total=total, pages=pages,
+                page=page,
+                per_page=per_page,
+                total=total,
+                pages=pages,
             ).to_dict(),
         }
 
@@ -151,9 +168,7 @@ class AlertService:
         - Have no data for the queried window
         """
         rules = self._alerts.get_active_rules()
-        unresolved_rule_ids = {
-            a.rule_id for a in self._alerts.get_unresolved_alerts()
-        }
+        unresolved_rule_ids = {a.rule_id for a in self._alerts.get_unresolved_alerts()}
 
         triggered = 0
         checked = 0
@@ -193,13 +208,15 @@ class AlertService:
                 continue
 
             if _check_threshold(value, rule.operator, rule.threshold):
-                entry = self._alerts.create_history_entry({
-                    "rule_id": rule.id,
-                    "severity": rule.severity,
-                    "triggered_value": value,
-                    "threshold": rule.threshold,
-                    "triggered_at": now,
-                })
+                entry = self._alerts.create_history_entry(
+                    {
+                        "rule_id": rule.id,
+                        "severity": rule.severity,
+                        "triggered_value": value,
+                        "threshold": rule.threshold,
+                        "triggered_at": now,
+                    }
+                )
                 if entry is not None:
                     self._alerts.update_last_triggered(rule, now)
                     triggered += 1
@@ -209,7 +226,10 @@ class AlertService:
         return {"checked": checked, "triggered": triggered}
 
     def _set_idempotency_key(
-        self, rule_id: str, minute_bucket: str, cooldown_minutes: int,
+        self,
+        rule_id: str,
+        minute_bucket: str,
+        cooldown_minutes: int,
     ) -> None:
         if self._cache is None:
             return
@@ -254,7 +274,7 @@ def _check_threshold(value: float, operator: str, threshold: float) -> bool:
     fn = _OPERATORS.get(operator)
     if fn is None:
         return False
-    return fn(value, threshold)  # type: ignore[operator]
+    return fn(value, threshold)  # type: ignore[operator,no-any-return]
 
 
 def _rule_to_detail(rule: AlertRule) -> dict[str, Any]:
@@ -312,5 +332,3 @@ def _history_to_dict(entry: AlertHistory) -> dict[str, Any]:
         "threshold": entry.threshold,
         "condition": condition_str,
     }
-
-

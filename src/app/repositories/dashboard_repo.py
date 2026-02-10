@@ -50,7 +50,7 @@ class DashboardRepository:
             raise NotFoundError("Dashboard", dashboard_id)
         return dashboard
 
-    def list(
+    def list_all(
         self,
         page: int = 1,
         per_page: int = 50,
@@ -85,10 +85,12 @@ class DashboardRepository:
         rows = self._session.execute(stmt).all()
         items: list[dict[str, Any]] = []
         for row in rows:
-            items.append({
-                "dashboard": row[0],
-                "widgets_count": row[1],
-            })
+            items.append(
+                {
+                    "dashboard": row[0],
+                    "widgets_count": row[1],
+                }
+            )
 
         return items, total
 

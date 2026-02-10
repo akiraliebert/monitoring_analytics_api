@@ -77,6 +77,9 @@ check_untyped_defs = true
 no_implicit_optional = true
 warn_redundant_casts = true
 warn_unused_ignores = true
+# All untyped-decorator violations come from flask-smorest, Celery, and
+# flask-jwt-extended — no first-party decorators benefit from this check.
+disallow_untyped_decorators = false
 
 [[tool.mypy.overrides]]
 module = ["celery.*", "flask_smorest.*", "flask_jwt_extended.*", "flask_sqlalchemy.*"]

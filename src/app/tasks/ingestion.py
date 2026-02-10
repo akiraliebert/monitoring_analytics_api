@@ -13,7 +13,7 @@ queue) so that lost data can be investigated and replayed manually.
 from __future__ import annotations
 
 import traceback
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from psycopg import OperationalError
@@ -27,13 +27,16 @@ from app.repositories.metrics_repo import MetricsRepository
 from app.services.metrics_service import rows_from_json
 from app.tasks import celery
 
+if TYPE_CHECKING:
+    from celery import Task
+
 logger = structlog.get_logger(__name__)
 
 _AUTORETRY_FOR = (OperationalError, ConnectionError, RedisError, SQLAlchemyError)
 
 
 def _on_ingestion_failure(
-    self: celery.Task,  # type: ignore[misc]
+    self: Task,
     exc: BaseException,
     task_id: str | None,
     args: tuple[Any, ...],
@@ -85,7 +88,7 @@ def _on_ingestion_failure(
     on_failure=_on_ingestion_failure,
 )
 def process_events_batch(
-    self: celery.Task,  # type: ignore[name-defined]
+    self: Task,
     events: list[dict[str, object]],
 ) -> dict[str, object]:
     """Write a batch of pre-validated metric events to TimescaleDB.
@@ -98,8 +101,8 @@ def process_events_batch(
         Summary dict with ``inserted`` count.
     """
     try:
-        hydrated = rows_from_json(events)  # type: ignore[arg-type]
-        repo = MetricsRepository(db.session)
+        hydrated = rows_from_json(events)
+        repo = MetricsRepository(db.session)  # type: ignore[arg-type]
         count = repo.bulk_insert_events(hydrated)
         db.session.commit()
     except Exception:
@@ -122,7 +125,7 @@ def process_events_batch(
     on_failure=_on_ingestion_failure,
 )
 def process_custom_metrics(
-    self: celery.Task,  # type: ignore[name-defined]
+    self: Task,
     metrics: list[dict[str, object]],
 ) -> dict[str, object]:
     """Write a batch of pre-validated custom metrics to TimescaleDB.
@@ -135,8 +138,8 @@ def process_custom_metrics(
         Summary dict with ``inserted`` count.
     """
     try:
-        hydrated = rows_from_json(metrics)  # type: ignore[arg-type]
-        repo = MetricsRepository(db.session)
+        hydrated = rows_from_json(metrics)
+        repo = MetricsRepository(db.session)  # type: ignore[arg-type]
         count = repo.bulk_insert_custom_metrics(hydrated)
         db.session.commit()
     except Exception:

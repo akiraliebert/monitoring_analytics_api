@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
-from flask import Flask
+
+if TYPE_CHECKING:
+    from flask import Flask
 
 from app.middleware.rate_limiter import parse_rate_limit, rate_limit
 
@@ -32,7 +35,7 @@ class TestParseRateLimit:
 
 class TestRateLimitDecorator:
     @patch("app.middleware.rate_limiter.CacheRepository")
-    def test_allowed_request_passes_through(self, mock_repo_cls, client):  # noqa: ANN001
+    def test_allowed_request_passes_through(self, mock_repo_cls, client):
         mock_repo_cls.return_value.check_rate_limit.return_value = (True, 99, 0)
 
         app: Flask = client.application
@@ -48,7 +51,7 @@ class TestRateLimitDecorator:
         assert resp.data == b"ok"
 
     @patch("app.middleware.rate_limiter.CacheRepository")
-    def test_denied_request_returns_429(self, mock_repo_cls, client):  # noqa: ANN001
+    def test_denied_request_returns_429(self, mock_repo_cls, client):
         mock_repo_cls.return_value.check_rate_limit.return_value = (False, 0, 30)
 
         app: Flask = client.application
@@ -66,7 +69,7 @@ class TestRateLimitDecorator:
         assert resp.headers["Retry-After"] == "30"
 
     @patch("app.middleware.rate_limiter.CacheRepository")
-    def test_response_headers_on_allowed(self, mock_repo_cls, client):  # noqa: ANN001
+    def test_response_headers_on_allowed(self, mock_repo_cls, client):
         mock_repo_cls.return_value.check_rate_limit.return_value = (True, 42, 0)
 
         app: Flask = client.application
@@ -83,7 +86,7 @@ class TestRateLimitDecorator:
         assert resp.headers["X-RateLimit-Reset"] == "0"
 
     @patch("app.middleware.rate_limiter.CacheRepository")
-    def test_response_headers_on_denied(self, mock_repo_cls, client):  # noqa: ANN001
+    def test_response_headers_on_denied(self, mock_repo_cls, client):
         mock_repo_cls.return_value.check_rate_limit.return_value = (False, 0, 5)
 
         app: Flask = client.application
@@ -100,9 +103,7 @@ class TestRateLimitDecorator:
         assert resp.headers["X-RateLimit-Reset"] == "5"
 
     @patch("app.middleware.rate_limiter.CacheRepository")
-    def test_uses_config_default_when_no_limit_specified(
-        self, mock_repo_cls, client  # noqa: ANN001
-    ) -> None:
+    def test_uses_config_default_when_no_limit_specified(self, mock_repo_cls, client) -> None:
         mock_repo = mock_repo_cls.return_value
         mock_repo.check_rate_limit.return_value = (True, 9999, 0)
 
@@ -121,7 +122,7 @@ class TestRateLimitDecorator:
         assert call_kwargs["refill_interval"] == 60
 
     @patch("app.middleware.rate_limiter.CacheRepository")
-    def test_custom_per_endpoint_limit(self, mock_repo_cls, client):  # noqa: ANN001
+    def test_custom_per_endpoint_limit(self, mock_repo_cls, client):
         mock_repo = mock_repo_cls.return_value
         mock_repo.check_rate_limit.return_value = (True, 4, 0)
 
@@ -140,7 +141,7 @@ class TestRateLimitDecorator:
         assert call_kwargs["refill_interval"] == 1
 
     @patch("app.middleware.rate_limiter.CacheRepository")
-    def test_key_contains_identity_and_endpoint(self, mock_repo_cls, client):  # noqa: ANN001
+    def test_key_contains_identity_and_endpoint(self, mock_repo_cls, client):
         mock_repo = mock_repo_cls.return_value
         mock_repo.check_rate_limit.return_value = (True, 99, 0)
 
@@ -155,10 +156,10 @@ class TestRateLimitDecorator:
 
         key = mock_repo.check_rate_limit.call_args.kwargs["key"]
         assert key.startswith("ratelimit:")
-        assert ":" in key[len("ratelimit:"):]
+        assert ":" in key[len("ratelimit:") :]
 
     @patch("app.middleware.rate_limiter.CacheRepository")
-    def test_redis_failure_fails_open(self, mock_repo_cls, client):  # noqa: ANN001
+    def test_redis_failure_fails_open(self, mock_repo_cls, client):
         mock_repo_cls.return_value.check_rate_limit.side_effect = ConnectionError("Redis down")
 
         app: Flask = client.application
@@ -175,9 +176,7 @@ class TestRateLimitDecorator:
 
     @patch("app.middleware.rate_limiter._get_request_identity", return_value="user-42")
     @patch("app.middleware.rate_limiter.CacheRepository")
-    def test_identity_propagated_to_key(
-        self, mock_repo_cls, _mock_identity, client  # noqa: ANN001
-    ) -> None:
+    def test_identity_propagated_to_key(self, mock_repo_cls, _mock_identity, client) -> None:
         mock_repo = mock_repo_cls.return_value
         mock_repo.check_rate_limit.return_value = (True, 99, 0)
 

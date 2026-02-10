@@ -10,6 +10,8 @@ the condition is no longer met.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import structlog
 from psycopg import OperationalError
 from redis import RedisError
@@ -21,6 +23,9 @@ from app.repositories.analytics_repo import AnalyticsRepository
 from app.repositories.cache_repo import CacheRepository
 from app.services.alert_service import AlertService
 from app.tasks import celery
+
+if TYPE_CHECKING:
+    from celery import Task
 
 logger = structlog.get_logger(__name__)
 
@@ -38,7 +43,7 @@ _AUTORETRY_FOR = (OperationalError, ConnectionError, RedisError, SQLAlchemyError
     reject_on_worker_lost=True,
 )
 def check_alert_rules(
-    self: celery.Task,  # type: ignore[name-defined]
+    self: Task,
 ) -> dict[str, object]:
     """Check all active alert rules against current metric values.
 
@@ -46,9 +51,9 @@ def check_alert_rules(
     preventing duplicate alerts when the task is retried.
     """
     try:
-        alert_repo = AlertRepository(db.session)
-        analytics_repo = AnalyticsRepository(db.session)
-        cache_repo = CacheRepository(redis_client)
+        alert_repo = AlertRepository(db.session)  # type: ignore[arg-type]
+        analytics_repo = AnalyticsRepository(db.session)  # type: ignore[arg-type]
+        cache_repo = CacheRepository(redis_client.client)
         service = AlertService(alert_repo, analytics_repo, cache_repo)
 
         result = service.check_rules()
@@ -77,12 +82,12 @@ def check_alert_rules(
     reject_on_worker_lost=True,
 )
 def resolve_alerts(
-    self: celery.Task,  # type: ignore[name-defined]
+    self: Task,
 ) -> dict[str, object]:
     """Check unresolved alerts and resolve those whose condition is no longer met."""
     try:
-        alert_repo = AlertRepository(db.session)
-        analytics_repo = AnalyticsRepository(db.session)
+        alert_repo = AlertRepository(db.session)  # type: ignore[arg-type]
+        analytics_repo = AnalyticsRepository(db.session)  # type: ignore[arg-type]
         service = AlertService(alert_repo, analytics_repo)
 
         result = service.resolve_alerts()

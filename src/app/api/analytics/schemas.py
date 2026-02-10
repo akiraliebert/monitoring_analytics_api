@@ -16,12 +16,18 @@ from app.common.validators import (
 class DashboardQuerySchema(Schema):
     """Query parameters for GET /analytics/dashboard/<timerange>."""
 
-    metrics = CommaSeparatedList(load_default=None, metadata={
-        "description": "Comma-separated metric names to filter by",
-    })
-    tags = TagsFilterField(load_default=None, metadata={
-        "description": "Tag filters in format key:value,key:value",
-    })
+    metrics = CommaSeparatedList(
+        load_default=None,
+        metadata={
+            "description": "Comma-separated metric names to filter by",
+        },
+    )
+    tags = TagsFilterField(
+        load_default=None,
+        metadata={
+            "description": "Tag filters in format key:value,key:value",
+        },
+    )
     granularity = fields.String(
         load_default=None,
         validate=validate.OneOf(sorted(VALID_GRANULARITIES)),
@@ -32,26 +38,41 @@ class DashboardQuerySchema(Schema):
 class ReportQuerySchema(PaginationQueryMixin, Schema):
     """Query parameters for GET /analytics/reports/<metric_type>."""
 
-    start = ISO8601Field(load_default=None, metadata={
-        "description": "Start of time range (ISO 8601). Default: 24h ago",
-    })
-    end = ISO8601Field(load_default=None, metadata={
-        "description": "End of time range (ISO 8601). Default: now",
-    })
-    group_by = fields.String(load_default=None, metadata={
-        "description": "Tag key to group results by",
-    })
+    start = ISO8601Field(
+        load_default=None,
+        metadata={
+            "description": "Start of time range (ISO 8601). Default: 24h ago",
+        },
+    )
+    end = ISO8601Field(
+        load_default=None,
+        metadata={
+            "description": "End of time range (ISO 8601). Default: now",
+        },
+    )
+    group_by = fields.String(
+        load_default=None,
+        metadata={
+            "description": "Tag key to group results by",
+        },
+    )
 
 
 class RealtimeQuerySchema(Schema):
     """Query parameters for GET /analytics/realtime."""
 
-    metrics = CommaSeparatedList(load_default=None, metadata={
-        "description": "Comma-separated metric names to filter by",
-    })
-    tags = TagsFilterField(load_default=None, metadata={
-        "description": "Tag filters in format key:value,key:value",
-    })
+    metrics = CommaSeparatedList(
+        load_default=None,
+        metadata={
+            "description": "Comma-separated metric names to filter by",
+        },
+    )
+    tags = TagsFilterField(
+        load_default=None,
+        metadata={
+            "description": "Tag filters in format key:value,key:value",
+        },
+    )
 
 
 # ── Response schemas ─────────────────────────────────────────────────────

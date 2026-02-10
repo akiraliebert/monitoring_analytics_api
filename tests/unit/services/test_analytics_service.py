@@ -166,17 +166,19 @@ class TestGetDashboard:
 
     def test_datapoint_contains_all_fields(self) -> None:
         self.cache_repo.get.return_value = None
-        self.analytics_repo.get_dashboard_data.return_value = [{
-            "timestamp": "2025-01-15T10:00:00+00:00",
-            "name": "http_requests",
-            "tags": {},
-            "avg": 100.0,
-            "min": 50.0,
-            "max": 200.0,
-            "p95": 180.0,
-            "p99": 195.0,
-            "count": 10,
-        }]
+        self.analytics_repo.get_dashboard_data.return_value = [
+            {
+                "timestamp": "2025-01-15T10:00:00+00:00",
+                "name": "http_requests",
+                "tags": {},
+                "avg": 100.0,
+                "min": 50.0,
+                "max": 200.0,
+                "p95": 180.0,
+                "p99": 195.0,
+                "count": 10,
+            }
+        ]
 
         result = self.service.get_dashboard("1h")
 
@@ -268,7 +270,10 @@ class TestGetReport:
         }
 
         result = self.service.get_report(
-            "http_duration", self.start, self.now, group_by="endpoint",
+            "http_duration",
+            self.start,
+            self.now,
+            group_by="endpoint",
         )
 
         assert len(result["groups"]) == 1
@@ -283,7 +288,11 @@ class TestGetReport:
         self.analytics_repo.get_report.return_value = {"groups": [], "total": 120}
 
         result = self.service.get_report(
-            "test_metric", self.start, self.now, page=2, per_page=50,
+            "test_metric",
+            self.start,
+            self.now,
+            page=2,
+            per_page=50,
         )
 
         assert result["pagination"]["page"] == 2
@@ -311,8 +320,12 @@ class TestGetReport:
         self.analytics_repo.get_report.return_value = {"groups": [], "total": 0}
 
         self.service.get_report(
-            "http_duration", self.start, self.now,
-            group_by="endpoint", page=3, per_page=25,
+            "http_duration",
+            self.start,
+            self.now,
+            group_by="endpoint",
+            page=3,
+            per_page=25,
         )
 
         call_kwargs = self.analytics_repo.get_report.call_args[1]

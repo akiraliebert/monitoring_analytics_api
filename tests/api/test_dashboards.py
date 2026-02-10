@@ -167,9 +167,7 @@ class TestPostDashboard:
 
     def test_widget_too_many_tags_returns_422(self, client: FlaskClient) -> None:
         payload = _valid_dashboard_payload()
-        payload["widgets"][0]["tags_filter"] = {
-            f"key{i}": f"val{i}" for i in range(21)
-        }
+        payload["widgets"][0]["tags_filter"] = {f"key{i}": f"val{i}" for i in range(21)}
         resp = client.post(self.url, json=payload)
         assert resp.status_code == 422
 
@@ -249,7 +247,8 @@ class TestGetDashboard:
 
     def test_get_dashboard(self, client: FlaskClient) -> None:
         create_resp = client.post(
-            "/api/v1/dashboards", json=_valid_dashboard_payload(),
+            "/api/v1/dashboards",
+            json=_valid_dashboard_payload(),
         )
         dashboard_id = create_resp.get_json()["id"]
 
@@ -269,7 +268,8 @@ class TestPutDashboard:
 
     def test_update_dashboard(self, client: FlaskClient) -> None:
         create_resp = client.post(
-            "/api/v1/dashboards", json=_valid_dashboard_payload(),
+            "/api/v1/dashboards",
+            json=_valid_dashboard_payload(),
         )
         dashboard_id = create_resp.get_json()["id"]
 
@@ -286,20 +286,23 @@ class TestPutDashboard:
 
     def test_update_replaces_widgets(self, client: FlaskClient) -> None:
         create_resp = client.post(
-            "/api/v1/dashboards", json=_valid_dashboard_payload(),
+            "/api/v1/dashboards",
+            json=_valid_dashboard_payload(),
         )
         dashboard_id = create_resp.get_json()["id"]
         assert len(create_resp.get_json()["widgets"]) == 2
 
         updated = _valid_dashboard_payload(
             name=_unique_name("Single Widget"),
-            widgets=[{
-                "title": "Only Widget",
-                "type": "gauge",
-                "metric_name": "cpu_usage",
-                "aggregation": "avg",
-                "position": {"x": 0, "y": 0, "w": 12, "h": 4},
-            }],
+            widgets=[
+                {
+                    "title": "Only Widget",
+                    "type": "gauge",
+                    "metric_name": "cpu_usage",
+                    "aggregation": "avg",
+                    "position": {"x": 0, "y": 0, "w": 12, "h": 4},
+                }
+            ],
         )
         resp = client.put(f"/api/v1/dashboards/{dashboard_id}", json=updated)
 
@@ -320,7 +323,8 @@ class TestPutDashboard:
         name_b = _unique_name("B")
         client.post("/api/v1/dashboards", json=_valid_dashboard_payload(name=name_a))
         resp_b = client.post(
-            "/api/v1/dashboards", json=_valid_dashboard_payload(name=name_b),
+            "/api/v1/dashboards",
+            json=_valid_dashboard_payload(name=name_b),
         )
         dashboard_b_id = resp_b.get_json()["id"]
 
@@ -333,7 +337,8 @@ class TestPutDashboard:
     def test_update_same_name_no_conflict(self, client: FlaskClient) -> None:
         name = _unique_name("Same")
         create_resp = client.post(
-            "/api/v1/dashboards", json=_valid_dashboard_payload(name=name),
+            "/api/v1/dashboards",
+            json=_valid_dashboard_payload(name=name),
         )
         dashboard_id = create_resp.get_json()["id"]
 
@@ -349,7 +354,8 @@ class TestDeleteDashboard:
 
     def test_delete_dashboard(self, client: FlaskClient) -> None:
         resp = client.post(
-            "/api/v1/dashboards", json=_valid_dashboard_payload(),
+            "/api/v1/dashboards",
+            json=_valid_dashboard_payload(),
         )
         dashboard_id = resp.get_json()["id"]
 
@@ -362,7 +368,8 @@ class TestDeleteDashboard:
 
     def test_delete_is_permanent(self, client: FlaskClient) -> None:
         resp = client.post(
-            "/api/v1/dashboards", json=_valid_dashboard_payload(),
+            "/api/v1/dashboards",
+            json=_valid_dashboard_payload(),
         )
         dashboard_id = resp.get_json()["id"]
 
@@ -375,7 +382,8 @@ class TestDeleteDashboard:
         """After deleting a dashboard, the name should be available again."""
         name = _unique_name("Cascade")
         resp = client.post(
-            "/api/v1/dashboards", json=_valid_dashboard_payload(name=name),
+            "/api/v1/dashboards",
+            json=_valid_dashboard_payload(name=name),
         )
         dashboard_id = resp.get_json()["id"]
 
@@ -383,6 +391,7 @@ class TestDeleteDashboard:
 
         # Name is free again — can create with same name
         resp = client.post(
-            "/api/v1/dashboards", json=_valid_dashboard_payload(name=name),
+            "/api/v1/dashboards",
+            json=_valid_dashboard_payload(name=name),
         )
         assert resp.status_code == 201

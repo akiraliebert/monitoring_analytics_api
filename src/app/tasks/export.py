@@ -10,7 +10,7 @@ import csv
 import json
 import os
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from flask import current_app
@@ -23,6 +23,9 @@ from app.extensions import db, redis_client
 from app.repositories.cache_repo import CacheRepository
 from app.repositories.metrics_repo import MetricsRepository
 from app.tasks import celery
+
+if TYPE_CHECKING:
+    from celery import Task
 
 logger = structlog.get_logger(__name__)
 
@@ -47,7 +50,7 @@ def _parse_iso(value: str) -> datetime:
     reject_on_worker_lost=True,
 )
 def generate_export(
-    self: celery.Task,  # type: ignore[name-defined]
+    self: Task,
     *,
     export_id: str,
     metric_name: str,
@@ -74,15 +77,17 @@ def generate_export(
     end_dt = _parse_iso(end)
 
     try:
-        repo = MetricsRepository(db.session)
+        repo = MetricsRepository(db.session)  # type: ignore[arg-type]
         rows_written = 0
 
         if fmt == "csv":
-            rows_written = _write_csv(repo, file_path, metric_name, start_dt, end_dt,
-                                      tags_filter, columns, max_rows)
+            rows_written = _write_csv(
+                repo, file_path, metric_name, start_dt, end_dt, tags_filter, columns, max_rows
+            )
         else:
-            rows_written = _write_jsonl(repo, file_path, metric_name, start_dt, end_dt,
-                                        tags_filter, columns, max_rows)
+            rows_written = _write_jsonl(
+                repo, file_path, metric_name, start_dt, end_dt, tags_filter, columns, max_rows
+            )
 
         file_size = os.path.getsize(file_path)
 

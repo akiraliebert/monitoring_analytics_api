@@ -97,7 +97,10 @@ class TestTokenBucket:
         key = "ratelimit:test:full_bucket"
 
         allowed, remaining, retry_after = repo.check_rate_limit(
-            key=key, max_tokens=5, refill_rate=5, refill_interval=60,
+            key=key,
+            max_tokens=5,
+            refill_rate=5,
+            refill_interval=60,
         )
 
         assert allowed is True
@@ -110,14 +113,20 @@ class TestTokenBucket:
 
         for i in range(3):
             allowed, remaining, _ = repo.check_rate_limit(
-                key=key, max_tokens=3, refill_rate=3, refill_interval=60,
+                key=key,
+                max_tokens=3,
+                refill_rate=3,
+                refill_interval=60,
             )
             assert allowed is True
             assert remaining == 2 - i
 
         # Fourth request should be denied
         allowed, remaining, retry_after = repo.check_rate_limit(
-            key=key, max_tokens=3, refill_rate=3, refill_interval=60,
+            key=key,
+            max_tokens=3,
+            refill_rate=3,
+            refill_interval=60,
         )
 
         assert allowed is False
@@ -136,14 +145,20 @@ class TestTokenBucket:
             repo.check_rate_limit(key=key, max_tokens=2, refill_rate=2, refill_interval=2)
 
             allowed, _, _ = repo.check_rate_limit(
-                key=key, max_tokens=2, refill_rate=2, refill_interval=2,
+                key=key,
+                max_tokens=2,
+                refill_rate=2,
+                refill_interval=2,
             )
             assert allowed is False
 
             # Advance time by 1 second → 1 token refilled
             mock_time.time.return_value = 1001.0
             allowed, _, retry_after = repo.check_rate_limit(
-                key=key, max_tokens=2, refill_rate=2, refill_interval=2,
+                key=key,
+                max_tokens=2,
+                refill_rate=2,
+                refill_interval=2,
             )
             assert allowed is True
             assert retry_after == 0
@@ -158,26 +173,38 @@ class TestTokenBucket:
             # Burst: consume all 5 tokens rapidly
             for _ in range(5):
                 allowed, _, _ = repo.check_rate_limit(
-                    key=key, max_tokens=5, refill_rate=5, refill_interval=10,
+                    key=key,
+                    max_tokens=5,
+                    refill_rate=5,
+                    refill_interval=10,
                 )
                 assert allowed is True
 
             # Bucket empty
             allowed, _, _ = repo.check_rate_limit(
-                key=key, max_tokens=5, refill_rate=5, refill_interval=10,
+                key=key,
+                max_tokens=5,
+                refill_rate=5,
+                refill_interval=10,
             )
             assert allowed is False
 
             # Wait 2 seconds → 1 token refilled (5 tokens / 10s = 0.5/s → 2s = 1 token)
             mock_time.time.return_value = 2002.0
             allowed, _, _ = repo.check_rate_limit(
-                key=key, max_tokens=5, refill_rate=5, refill_interval=10,
+                key=key,
+                max_tokens=5,
+                refill_rate=5,
+                refill_interval=10,
             )
             assert allowed is True
 
             # Immediately after: still empty
             allowed, _, _ = repo.check_rate_limit(
-                key=key, max_tokens=5, refill_rate=5, refill_interval=10,
+                key=key,
+                max_tokens=5,
+                refill_rate=5,
+                refill_interval=10,
             )
             assert allowed is False
 
@@ -191,7 +218,10 @@ class TestTokenBucket:
             repo.check_rate_limit(key=key, max_tokens=1, refill_rate=1, refill_interval=60)
 
             _, _, retry_after = repo.check_rate_limit(
-                key=key, max_tokens=1, refill_rate=1, refill_interval=60,
+                key=key,
+                max_tokens=1,
+                refill_rate=1,
+                refill_interval=60,
             )
 
             assert retry_after >= 1
@@ -202,16 +232,25 @@ class TestTokenBucket:
         # Exhaust key A
         for _ in range(2):
             repo.check_rate_limit(
-                key="ratelimit:test:a", max_tokens=2, refill_rate=2, refill_interval=60,
+                key="ratelimit:test:a",
+                max_tokens=2,
+                refill_rate=2,
+                refill_interval=60,
             )
 
         allowed_a, _, _ = repo.check_rate_limit(
-            key="ratelimit:test:a", max_tokens=2, refill_rate=2, refill_interval=60,
+            key="ratelimit:test:a",
+            max_tokens=2,
+            refill_rate=2,
+            refill_interval=60,
         )
         assert allowed_a is False
 
         # Key B should still have tokens
         allowed_b, _, _ = repo.check_rate_limit(
-            key="ratelimit:test:b", max_tokens=2, refill_rate=2, refill_interval=60,
+            key="ratelimit:test:b",
+            max_tokens=2,
+            refill_rate=2,
+            refill_interval=60,
         )
         assert allowed_b is True

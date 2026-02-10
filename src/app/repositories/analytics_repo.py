@@ -416,8 +416,7 @@ class AnalyticsRepository:
             )
         else:
             pct_select = (
-                "NULL::double precision AS p95,\n"
-                "                NULL::double precision AS p99"
+                "NULL::double precision AS p95,\n                NULL::double precision AS p99"
             )
 
         if group_by:
@@ -513,10 +512,7 @@ def _rebucket_pct_cols(has_percentiles: bool) -> str:
             "                    sum(p99 * sample_count)"
             " / NULLIF(sum(sample_count), 0) AS p99"
         )
-    return (
-        "NULL::double precision AS p95,\n"
-        "                    NULL::double precision AS p99"
-    )
+    return "NULL::double precision AS p95,\n                    NULL::double precision AS p99"
 
 
 def _direct_pct_cols(has_percentiles: bool) -> str:

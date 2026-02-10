@@ -64,15 +64,17 @@ class TestCreateRule:
         rule = _make_rule()
         self.alert_repo.create_rule.return_value = rule
 
-        result = self.service.create_rule({
-            "name": "Test Rule",
-            "metric_name": "http_request_duration_ms",
-            "aggregation": "p95",
-            "operator": "gt",
-            "threshold": 500.0,
-            "window": "5m",
-            "severity": "critical",
-        })
+        result = self.service.create_rule(
+            {
+                "name": "Test Rule",
+                "metric_name": "http_request_duration_ms",
+                "aggregation": "p95",
+                "operator": "gt",
+                "threshold": 500.0,
+                "window": "5m",
+                "severity": "critical",
+            }
+        )
 
         assert result["id"] == rule.id
         assert result["name"] == "Test Rule"
@@ -84,15 +86,17 @@ class TestCreateRule:
         self.alert_repo.get_rule_by_name.return_value = _make_rule()
 
         with pytest.raises(ConflictError, match="already exists"):
-            self.service.create_rule({
-                "name": "Test Rule",
-                "metric_name": "http_request_duration_ms",
-                "aggregation": "p95",
-                "operator": "gt",
-                "threshold": 500.0,
-                "window": "5m",
-                "severity": "critical",
-            })
+            self.service.create_rule(
+                {
+                    "name": "Test Rule",
+                    "metric_name": "http_request_duration_ms",
+                    "aggregation": "p95",
+                    "operator": "gt",
+                    "threshold": 500.0,
+                    "window": "5m",
+                    "severity": "critical",
+                }
+            )
 
         self.alert_repo.create_rule.assert_not_called()
 
@@ -197,8 +201,15 @@ class TestListRules:
         result = self.service.list_rules()
         item = result["items"][0]
 
-        expected_keys = {"id", "name", "metric_name", "severity", "enabled",
-                         "last_triggered_at", "created_at"}
+        expected_keys = {
+            "id",
+            "name",
+            "metric_name",
+            "severity",
+            "enabled",
+            "last_triggered_at",
+            "created_at",
+        }
         assert set(item.keys()) == expected_keys
 
 
@@ -224,9 +235,17 @@ class TestGetAlertHistory:
         result = self.service.get_alert_history()
         item = result["items"][0]
 
-        expected_keys = {"id", "rule_id", "rule_name", "severity",
-                         "triggered_at", "resolved_at", "value",
-                         "threshold", "condition"}
+        expected_keys = {
+            "id",
+            "rule_id",
+            "rule_name",
+            "severity",
+            "triggered_at",
+            "resolved_at",
+            "value",
+            "threshold",
+            "condition",
+        }
         assert set(item.keys()) == expected_keys
         assert item["condition"] == "p95 > 500.0 over 5m"
 
@@ -258,7 +277,9 @@ class TestCheckRules:
         self.cache_repo._redis = MagicMock()
         self.cache_repo._redis.exists.return_value = False
         self.service = AlertService(
-            self.alert_repo, self.analytics_repo, self.cache_repo,
+            self.alert_repo,
+            self.analytics_repo,
+            self.cache_repo,
         )
 
     def test_triggers_when_threshold_exceeded(self) -> None:

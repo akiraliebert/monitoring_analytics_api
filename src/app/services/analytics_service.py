@@ -52,7 +52,10 @@ class AnalyticsService:
         from app.repositories.analytics_repo import AnalyticsRepository as AnalyticsRepo
         from app.repositories.cache_repo import CacheRepository as CacheRepo
 
-        return cls(AnalyticsRepo(db.session), CacheRepo(redis_client.client))
+        return cls(
+            AnalyticsRepo(db.session),  # type: ignore[arg-type]
+            CacheRepo(redis_client.client),
+        )
 
     # ── Dashboard ────────────────────────────────────────────────────────
 
@@ -76,7 +79,11 @@ class AnalyticsService:
         resolved = granularity or auto_granularity(timerange)
 
         cache_key = _cache_key(
-            "cache:dashboard", timerange, metrics_filter, tags_filter, resolved,
+            "cache:dashboard",
+            timerange,
+            metrics_filter,
+            tags_filter,
+            resolved,
         )
         cached = self._cache.get(cache_key)
         if cached is not None:
@@ -231,11 +238,13 @@ def _group_into_series(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             }
             datapoints.append(dp)
 
-        series.append({
-            "name": name,
-            "tags": tags if isinstance(tags, dict) else {},
-            "datapoints": datapoints,
-        })
+        series.append(
+            {
+                "name": name,
+                "tags": tags if isinstance(tags, dict) else {},
+                "datapoints": datapoints,
+            }
+        )
 
     return series
 
@@ -244,17 +253,19 @@ def _format_report_groups(raw_groups: list[dict[str, Any]]) -> list[dict[str, An
     """Reshape flat repo rows into the API response format with nested stats."""
     formatted = []
     for group in raw_groups:
-        formatted.append({
-            "key": group["key"],
-            "stats": {
-                "avg": group["avg"],
-                "min": group["min"],
-                "max": group["max"],
-                "p95": group["p95"],
-                "p99": group["p99"],
-                "count": group["count"],
-            },
-        })
+        formatted.append(
+            {
+                "key": group["key"],
+                "stats": {
+                    "avg": group["avg"],
+                    "min": group["min"],
+                    "max": group["max"],
+                    "p95": group["p95"],
+                    "p99": group["p99"],
+                    "count": group["count"],
+                },
+            }
+        )
     return formatted
 
 
@@ -262,18 +273,18 @@ def _format_realtime_metrics(rows: list[dict[str, Any]]) -> list[dict[str, Any]]
     """Reshape flat repo rows into the realtime API response format."""
     metrics = []
     for row in rows:
-        metrics.append({
-            "name": row["name"],
-            "tags": row["tags"] if isinstance(row["tags"], dict) else {},
-            "current": {
-                "avg": row["avg"],
-                "min": row["min"],
-                "max": row["max"],
-                "count": row["count"],
-                "rate_per_sec": row["rate_per_sec"],
-            },
-            "trend": row["trend"],
-        })
+        metrics.append(
+            {
+                "name": row["name"],
+                "tags": row["tags"] if isinstance(row["tags"], dict) else {},
+                "current": {
+                    "avg": row["avg"],
+                    "min": row["min"],
+                    "max": row["max"],
+                    "count": row["count"],
+                    "rate_per_sec": row["rate_per_sec"],
+                },
+                "trend": row["trend"],
+            }
+        )
     return metrics
-
-

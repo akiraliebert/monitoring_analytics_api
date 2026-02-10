@@ -124,7 +124,8 @@ class TestGetDashboard:
 
     def test_not_found_propagates(self) -> None:
         self.dashboard_repo.get_by_id.side_effect = NotFoundError(
-            "Dashboard", "db_nonexistent000000000000",
+            "Dashboard",
+            "db_nonexistent000000000000",
         )
 
         with pytest.raises(NotFoundError):
@@ -138,10 +139,9 @@ class TestListDashboards:
 
     def test_returns_paginated(self) -> None:
         items = [
-            {"dashboard": _make_dashboard(id=f"db_{i:026d}"), "widgets_count": 2}
-            for i in range(3)
+            {"dashboard": _make_dashboard(id=f"db_{i:026d}"), "widgets_count": 2} for i in range(3)
         ]
-        self.dashboard_repo.list.return_value = (items, 3)
+        self.dashboard_repo.list_all.return_value = (items, 3)
 
         result = self.service.list_dashboards()
 
@@ -153,22 +153,21 @@ class TestListDashboards:
     def test_list_item_format(self) -> None:
         dashboard = _make_dashboard()
         items = [{"dashboard": dashboard, "widgets_count": 2}]
-        self.dashboard_repo.list.return_value = (items, 1)
+        self.dashboard_repo.list_all.return_value = (items, 1)
 
         result = self.service.list_dashboards()
         item = result["items"][0]
 
-        expected_keys = {"id", "name", "description", "widgets_count",
-                         "created_at", "updated_at"}
+        expected_keys = {"id", "name", "description", "widgets_count", "created_at", "updated_at"}
         assert set(item.keys()) == expected_keys
         assert item["widgets_count"] == 2
 
     def test_passes_pagination(self) -> None:
-        self.dashboard_repo.list.return_value = ([], 0)
+        self.dashboard_repo.list_all.return_value = ([], 0)
 
         self.service.list_dashboards(page=2, per_page=25)
 
-        call_kwargs = self.dashboard_repo.list.call_args[1]
+        call_kwargs = self.dashboard_repo.list_all.call_args[1]
         assert call_kwargs["page"] == 2
         assert call_kwargs["per_page"] == 25
 
@@ -184,7 +183,8 @@ class TestUpdateDashboard:
         self.dashboard_repo.update.return_value = updated
 
         result = self.service.update_dashboard(
-            updated.id, _valid_create_data(name="Updated Name"),
+            updated.id,
+            _valid_create_data(name="Updated Name"),
         )
 
         assert result["name"] == "Updated Name"
@@ -193,12 +193,14 @@ class TestUpdateDashboard:
     def test_not_found_propagates(self) -> None:
         self.dashboard_repo.check_name_unique.return_value = True
         self.dashboard_repo.update.side_effect = NotFoundError(
-            "Dashboard", "db_nonexistent000000000000",
+            "Dashboard",
+            "db_nonexistent000000000000",
         )
 
         with pytest.raises(NotFoundError):
             self.service.update_dashboard(
-                "db_nonexistent000000000000", _valid_create_data(),
+                "db_nonexistent000000000000",
+                _valid_create_data(),
             )
 
     def test_conflict_on_name_change(self) -> None:
@@ -225,7 +227,8 @@ class TestDeleteDashboard:
 
     def test_not_found_propagates(self) -> None:
         self.dashboard_repo.delete.side_effect = NotFoundError(
-            "Dashboard", "db_nonexistent000000000000",
+            "Dashboard",
+            "db_nonexistent000000000000",
         )
 
         with pytest.raises(NotFoundError):

@@ -40,8 +40,8 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(AppError)
     def handle_app_error(exc: AppError) -> tuple[Response, int, dict[str, str]]:
         details: list[dict[str, str]] | None = None
-        if hasattr(exc, "details") and exc.details:  # type: ignore[union-attr]
-            details = exc.details  # type: ignore[union-attr]
+        if hasattr(exc, "details") and exc.details:
+            details = exc.details
 
         headers: dict[str, str] = {}
         if isinstance(exc, RateLimitError):
@@ -67,12 +67,14 @@ def register_error_handlers(app: Flask) -> None:
         exc: marshmallow.ValidationError,
     ) -> tuple[Response, int, dict[str, str]]:
         details: list[dict[str, str]] = []
-        for field, messages in exc.messages.items():
-            if isinstance(messages, list):
-                for msg in messages:
-                    details.append({"field": str(field), "message": str(msg)})
-            else:
-                details.append({"field": str(field), "message": str(messages)})
+        raw_messages = exc.messages
+        if isinstance(raw_messages, dict):
+            for field, messages in raw_messages.items():
+                if isinstance(messages, list):
+                    for msg in messages:
+                        details.append({"field": str(field), "message": str(msg)})
+                else:
+                    details.append({"field": str(field), "message": str(messages)})
 
         logger.warning("validation_error", details=details)
 

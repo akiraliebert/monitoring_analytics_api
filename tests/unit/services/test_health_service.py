@@ -186,7 +186,11 @@ class TestGetInternalMetrics:
     def test_returns_all_sections(self) -> None:
         redis_client = MagicMock()
         redis_client.get.return_value = "0"
-        redis_client.info.return_value = {"used_memory": 1024, "keyspace_hits": 10, "keyspace_misses": 2}
+        redis_client.info.return_value = {
+            "used_memory": 1024,
+            "keyspace_hits": 10,
+            "keyspace_misses": 2,
+        }
         redis_client.dbsize.return_value = 42
 
         db_session = MagicMock()
@@ -227,7 +231,11 @@ class TestGetInternalMetrics:
             }.get(key)
 
         redis_client.get.side_effect = redis_get
-        redis_client.info.return_value = {"used_memory": 0, "keyspace_hits": 0, "keyspace_misses": 0}
+        redis_client.info.return_value = {
+            "used_memory": 0,
+            "keyspace_hits": 0,
+            "keyspace_misses": 0,
+        }
         redis_client.dbsize.return_value = 0
 
         celery_app = MagicMock()
@@ -248,7 +256,11 @@ class TestGetInternalMetrics:
     def test_request_metrics_zero_when_redis_fails(self) -> None:
         redis_client = MagicMock()
         redis_client.get.side_effect = Exception("redis error")
-        redis_client.info.return_value = {"used_memory": 0, "keyspace_hits": 0, "keyspace_misses": 0}
+        redis_client.info.return_value = {
+            "used_memory": 0,
+            "keyspace_hits": 0,
+            "keyspace_misses": 0,
+        }
         redis_client.dbsize.return_value = 0
 
         celery_app = MagicMock()
@@ -273,7 +285,11 @@ class TestGetInternalMetrics:
 
         redis_client = MagicMock()
         redis_client.get.return_value = "0"
-        redis_client.info.return_value = {"used_memory": 0, "keyspace_hits": 0, "keyspace_misses": 0}
+        redis_client.info.return_value = {
+            "used_memory": 0,
+            "keyspace_hits": 0,
+            "keyspace_misses": 0,
+        }
         redis_client.dbsize.return_value = 0
 
         celery_app = MagicMock()
@@ -338,7 +354,11 @@ class TestGetInternalMetrics:
     def test_celery_queue_depth(self) -> None:
         redis_client = MagicMock()
         redis_client.get.return_value = "0"
-        redis_client.info.return_value = {"used_memory": 0, "keyspace_hits": 0, "keyspace_misses": 0}
+        redis_client.info.return_value = {
+            "used_memory": 0,
+            "keyspace_hits": 0,
+            "keyspace_misses": 0,
+        }
         redis_client.dbsize.return_value = 0
 
         celery_app = MagicMock()
@@ -358,7 +378,11 @@ class TestGetInternalMetrics:
     def test_celery_queue_depth_zero_on_failure(self) -> None:
         redis_client = MagicMock()
         redis_client.get.return_value = "0"
-        redis_client.info.return_value = {"used_memory": 0, "keyspace_hits": 0, "keyspace_misses": 0}
+        redis_client.info.return_value = {
+            "used_memory": 0,
+            "keyspace_hits": 0,
+            "keyspace_misses": 0,
+        }
         redis_client.dbsize.return_value = 0
 
         celery_app = MagicMock()

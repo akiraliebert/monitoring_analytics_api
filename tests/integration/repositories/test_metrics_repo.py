@@ -141,11 +141,13 @@ class TestBulkInsertCustomMetrics:
 class TestGetRawEvents:
     def test_filter_by_name(self, db_session: Session) -> None:
         repo = MetricsRepository(db_session)
-        repo.bulk_insert_events([
-            _event(name="metric_a", value=1.0, offset_seconds=0),
-            _event(name="metric_b", value=2.0, offset_seconds=1),
-            _event(name="metric_a", value=3.0, offset_seconds=2),
-        ])
+        repo.bulk_insert_events(
+            [
+                _event(name="metric_a", value=1.0, offset_seconds=0),
+                _event(name="metric_b", value=2.0, offset_seconds=1),
+                _event(name="metric_a", value=3.0, offset_seconds=2),
+            ]
+        )
 
         rows = repo.get_raw_events(
             name="metric_a",
@@ -158,12 +160,14 @@ class TestGetRawEvents:
 
     def test_filter_by_time_range(self, db_session: Session) -> None:
         repo = MetricsRepository(db_session)
-        repo.bulk_insert_events([
-            _event(name="time_test", value=1.0, offset_seconds=3600),  # 1h ago
-            _event(name="time_test", value=2.0, offset_seconds=1800),  # 30m ago
-            _event(name="time_test", value=3.0, offset_seconds=600),  # 10m ago
-            _event(name="time_test", value=4.0, offset_seconds=60),  # 1m ago
-        ])
+        repo.bulk_insert_events(
+            [
+                _event(name="time_test", value=1.0, offset_seconds=3600),  # 1h ago
+                _event(name="time_test", value=2.0, offset_seconds=1800),  # 30m ago
+                _event(name="time_test", value=3.0, offset_seconds=600),  # 10m ago
+                _event(name="time_test", value=4.0, offset_seconds=60),  # 1m ago
+            ]
+        )
 
         # Query last 20 minutes only
         rows = repo.get_raw_events(
@@ -179,9 +183,11 @@ class TestGetRawEvents:
     def test_start_inclusive_end_exclusive(self, db_session: Session) -> None:
         repo = MetricsRepository(db_session)
         exact_time = _NOW - timedelta(minutes=5)
-        repo.bulk_insert_events([
-            {"time": exact_time, "name": "boundary_test", "value": 1.0},
-        ])
+        repo.bulk_insert_events(
+            [
+                {"time": exact_time, "name": "boundary_test", "value": 1.0},
+            ]
+        )
 
         # start == exact_time → inclusive → should find it
         rows_incl = repo.get_raw_events(
@@ -201,26 +207,28 @@ class TestGetRawEvents:
 
     def test_filter_by_tags_containment(self, db_session: Session) -> None:
         repo = MetricsRepository(db_session)
-        repo.bulk_insert_events([
-            _event(
-                name="tag_test",
-                value=1.0,
-                offset_seconds=0,
-                tags={"service": "api", "endpoint": "/health"},
-            ),
-            _event(
-                name="tag_test",
-                value=2.0,
-                offset_seconds=1,
-                tags={"service": "api", "endpoint": "/checkout"},
-            ),
-            _event(
-                name="tag_test",
-                value=3.0,
-                offset_seconds=2,
-                tags={"service": "worker"},
-            ),
-        ])
+        repo.bulk_insert_events(
+            [
+                _event(
+                    name="tag_test",
+                    value=1.0,
+                    offset_seconds=0,
+                    tags={"service": "api", "endpoint": "/health"},
+                ),
+                _event(
+                    name="tag_test",
+                    value=2.0,
+                    offset_seconds=1,
+                    tags={"service": "api", "endpoint": "/checkout"},
+                ),
+                _event(
+                    name="tag_test",
+                    value=3.0,
+                    offset_seconds=2,
+                    tags={"service": "worker"},
+                ),
+            ]
+        )
 
         rows = repo.get_raw_events(
             name="tag_test",
@@ -234,20 +242,22 @@ class TestGetRawEvents:
 
     def test_filter_by_multiple_tags(self, db_session: Session) -> None:
         repo = MetricsRepository(db_session)
-        repo.bulk_insert_events([
-            _event(
-                name="multi_tag",
-                value=1.0,
-                offset_seconds=0,
-                tags={"service": "api", "region": "eu"},
-            ),
-            _event(
-                name="multi_tag",
-                value=2.0,
-                offset_seconds=1,
-                tags={"service": "api", "region": "us"},
-            ),
-        ])
+        repo.bulk_insert_events(
+            [
+                _event(
+                    name="multi_tag",
+                    value=1.0,
+                    offset_seconds=0,
+                    tags={"service": "api", "region": "eu"},
+                ),
+                _event(
+                    name="multi_tag",
+                    value=2.0,
+                    offset_seconds=1,
+                    tags={"service": "api", "region": "us"},
+                ),
+            ]
+        )
 
         rows = repo.get_raw_events(
             name="multi_tag",
@@ -261,10 +271,12 @@ class TestGetRawEvents:
 
     def test_no_tags_filter_returns_all(self, db_session: Session) -> None:
         repo = MetricsRepository(db_session)
-        repo.bulk_insert_events([
-            _event(name="no_filter", value=1.0, offset_seconds=0, tags={"a": "1"}),
-            _event(name="no_filter", value=2.0, offset_seconds=1),
-        ])
+        repo.bulk_insert_events(
+            [
+                _event(name="no_filter", value=1.0, offset_seconds=0, tags={"a": "1"}),
+                _event(name="no_filter", value=2.0, offset_seconds=1),
+            ]
+        )
 
         rows = repo.get_raw_events(
             name="no_filter",
@@ -276,11 +288,13 @@ class TestGetRawEvents:
 
     def test_ordered_by_time_descending(self, db_session: Session) -> None:
         repo = MetricsRepository(db_session)
-        repo.bulk_insert_events([
-            _event(name="order_test", value=1.0, offset_seconds=100),  # oldest
-            _event(name="order_test", value=2.0, offset_seconds=50),
-            _event(name="order_test", value=3.0, offset_seconds=10),  # newest
-        ])
+        repo.bulk_insert_events(
+            [
+                _event(name="order_test", value=1.0, offset_seconds=100),  # oldest
+                _event(name="order_test", value=2.0, offset_seconds=50),
+                _event(name="order_test", value=3.0, offset_seconds=10),  # newest
+            ]
+        )
 
         rows = repo.get_raw_events(
             name="order_test",
@@ -293,10 +307,9 @@ class TestGetRawEvents:
 
     def test_limit(self, db_session: Session) -> None:
         repo = MetricsRepository(db_session)
-        repo.bulk_insert_events([
-            _event(name="limit_test", value=float(i), offset_seconds=i)
-            for i in range(5)
-        ])
+        repo.bulk_insert_events(
+            [_event(name="limit_test", value=float(i), offset_seconds=i) for i in range(5)]
+        )
 
         rows = repo.get_raw_events(
             name="limit_test",
@@ -309,10 +322,9 @@ class TestGetRawEvents:
 
     def test_offset(self, db_session: Session) -> None:
         repo = MetricsRepository(db_session)
-        repo.bulk_insert_events([
-            _event(name="offset_test", value=float(i), offset_seconds=i)
-            for i in range(5)
-        ])
+        repo.bulk_insert_events(
+            [_event(name="offset_test", value=float(i), offset_seconds=i) for i in range(5)]
+        )
 
         all_rows = repo.get_raw_events(
             name="offset_test",
@@ -344,12 +356,14 @@ class TestGetRawEvents:
 class TestGetMetricNames:
     def test_returns_unique_names(self, db_session: Session) -> None:
         repo = MetricsRepository(db_session)
-        repo.bulk_insert_events([
-            _event(name="metric_x", offset_seconds=0),
-            _event(name="metric_y", offset_seconds=1),
-            _event(name="metric_x", offset_seconds=2),  # duplicate name
-            _event(name="metric_z", offset_seconds=3),
-        ])
+        repo.bulk_insert_events(
+            [
+                _event(name="metric_x", offset_seconds=0),
+                _event(name="metric_y", offset_seconds=1),
+                _event(name="metric_x", offset_seconds=2),  # duplicate name
+                _event(name="metric_z", offset_seconds=3),
+            ]
+        )
 
         names = repo.get_metric_names()
 
@@ -357,11 +371,13 @@ class TestGetMetricNames:
 
     def test_sorted_alphabetically(self, db_session: Session) -> None:
         repo = MetricsRepository(db_session)
-        repo.bulk_insert_events([
-            _event(name="cpu_usage", offset_seconds=0),
-            _event(name="api_latency", offset_seconds=1),
-            _event(name="memory_usage", offset_seconds=2),
-        ])
+        repo.bulk_insert_events(
+            [
+                _event(name="cpu_usage", offset_seconds=0),
+                _event(name="api_latency", offset_seconds=1),
+                _event(name="memory_usage", offset_seconds=2),
+            ]
+        )
 
         names = repo.get_metric_names()
 

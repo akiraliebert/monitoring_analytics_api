@@ -24,14 +24,17 @@ class ConditionSchema(Schema):
     """Alert rule condition: aggregation + operator + threshold over a window."""
 
     aggregation = fields.String(
-        required=True, validate=validate.OneOf(VALID_AGGREGATIONS),
+        required=True,
+        validate=validate.OneOf(VALID_AGGREGATIONS),
     )
     operator = fields.String(
-        required=True, validate=validate.OneOf(VALID_OPERATORS),
+        required=True,
+        validate=validate.OneOf(VALID_OPERATORS),
     )
     threshold = fields.Float(required=True)
     window = fields.String(
-        required=True, validate=validate.OneOf(VALID_WINDOWS),
+        required=True,
+        validate=validate.OneOf(VALID_WINDOWS),
     )
 
 
@@ -42,16 +45,20 @@ class AlertRuleCreateSchema(StripStringsMixin, Schema):
 
     name = fields.String(required=True, validate=validate.Length(min=1, max=256))
     metric_name = fields.String(
-        required=True, validate=list(METRIC_NAME_VALIDATORS),
+        required=True,
+        validate=list(METRIC_NAME_VALIDATORS),
     )
     condition = fields.Nested(ConditionSchema, required=True)
     tags_filter = fields.Dict(
-        keys=fields.String(), values=fields.String(), load_default=None,
+        keys=fields.String(),
+        values=fields.String(),
+        load_default=None,
         validate=validate_tags,
     )
     severity = fields.String(required=True, validate=validate.OneOf(VALID_SEVERITIES))
     cooldown_minutes = fields.Integer(
-        load_default=10, validate=validate.Range(min=1, max=1440),
+        load_default=10,
+        validate=validate.Range(min=1, max=1440),
     )
 
 
@@ -62,16 +69,20 @@ class AlertRuleUpdateSchema(StripStringsMixin, Schema):
 
     name = fields.String(required=True, validate=validate.Length(min=1, max=256))
     metric_name = fields.String(
-        required=True, validate=list(METRIC_NAME_VALIDATORS),
+        required=True,
+        validate=list(METRIC_NAME_VALIDATORS),
     )
     condition = fields.Nested(ConditionSchema, required=True)
     tags_filter = fields.Dict(
-        keys=fields.String(), values=fields.String(), load_default=None,
+        keys=fields.String(),
+        values=fields.String(),
+        load_default=None,
         validate=validate_tags,
     )
     severity = fields.String(required=True, validate=validate.OneOf(VALID_SEVERITIES))
     cooldown_minutes = fields.Integer(
-        load_default=10, validate=validate.Range(min=1, max=1440),
+        load_default=10,
+        validate=validate.Range(min=1, max=1440),
     )
 
 
@@ -79,7 +90,8 @@ class AlertRulesQuerySchema(PaginationQueryMixin, Schema):
     """Query parameters for GET /alerts/rules."""
 
     severity = fields.String(
-        load_default=None, validate=validate.OneOf(VALID_SEVERITIES),
+        load_default=None,
+        validate=validate.OneOf(VALID_SEVERITIES),
     )
     enabled = fields.Boolean(load_default=None)
 
@@ -89,14 +101,21 @@ class AlertHistoryQuerySchema(PaginationQueryMixin, Schema):
 
     rule_id = fields.String(load_default=None)
     severity = fields.String(
-        load_default=None, validate=validate.OneOf(VALID_SEVERITIES),
+        load_default=None,
+        validate=validate.OneOf(VALID_SEVERITIES),
     )
-    start = ISO8601Field(load_default=None, metadata={
-        "description": "Start of time range (ISO 8601). Default: 24h ago",
-    })
-    end = ISO8601Field(load_default=None, metadata={
-        "description": "End of time range (ISO 8601). Default: now",
-    })
+    start = ISO8601Field(
+        load_default=None,
+        metadata={
+            "description": "Start of time range (ISO 8601). Default: 24h ago",
+        },
+    )
+    end = ISO8601Field(
+        load_default=None,
+        metadata={
+            "description": "End of time range (ISO 8601). Default: now",
+        },
+    )
 
 
 # ── Response schemas ─────────────────────────────────────────────────────

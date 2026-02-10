@@ -7,12 +7,16 @@ from __future__ import annotations
 
 import os
 import time
+from typing import TYPE_CHECKING
 
 import structlog
 from flask import current_app
 
 from app.extensions import redis_client
 from app.tasks import celery
+
+if TYPE_CHECKING:
+    from celery import Task
 
 logger = structlog.get_logger(__name__)
 
@@ -23,7 +27,7 @@ logger = structlog.get_logger(__name__)
     reject_on_worker_lost=True,
 )
 def cleanup_expired_data(
-    self: celery.Task,  # type: ignore[name-defined]
+    self: Task,
 ) -> dict[str, object]:
     """Remove expired export files and their Redis status keys."""
     export_dir: str = current_app.config["EXPORT_DIR"]

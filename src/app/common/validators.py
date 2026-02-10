@@ -37,8 +37,7 @@ def validate_tags(tags: dict[str, Any]) -> None:
             )
         if not isinstance(value, str) or not (1 <= len(value) <= MAX_TAG_VALUE_LEN):
             raise marshmallow.ValidationError(
-                f"Tag value must be a string of 1-{MAX_TAG_VALUE_LEN} characters "
-                f"for key {key!r}"
+                f"Tag value must be a string of 1-{MAX_TAG_VALUE_LEN} characters for key {key!r}"
             )
 
 
@@ -64,9 +63,7 @@ class ISO8601Field(fields.String):
         try:
             return parse_iso8601(raw)
         except Exception:
-            raise marshmallow.ValidationError(
-                self.error_messages["invalid_iso8601"]
-            ) from None
+            raise marshmallow.ValidationError(self.error_messages["invalid_iso8601"]) from None
 
 
 class PaginationQueryMixin(Schema):

@@ -31,7 +31,7 @@ celery.conf.update(
 )
 
 
-class FlaskTask(Task):  # type: ignore[type-arg]
+class FlaskTask(Task):  # type: ignore[misc]
     """Task subclass that pushes a Flask app context for each invocation.
 
     The Flask app reference is stored as a class attribute and set by
@@ -49,7 +49,7 @@ class FlaskTask(Task):  # type: ignore[type-arg]
 
 
 # Set BEFORE any @celery.task() decorators are evaluated
-celery.Task = FlaskTask  # type: ignore[assignment]
+celery.Task = FlaskTask
 
 
 def init_celery(app: Flask) -> Celery:
